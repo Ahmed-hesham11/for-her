@@ -1,10 +1,12 @@
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { db } from "@/lib/db";
+import { newId, toDb } from "@/lib/db/rows";
 
-// Edge-safe: only Web Crypto + a fetch-based Supabase client (no Node-only
-// APIs), so this module can be imported from middleware.ts. Keep it free of
-// lib/auth/password.ts's server-only password dependencies for the same reason.
+// Node-only (mysql2). middleware.ts must NOT import this module: it runs on the Edge runtime, which cannot open
+// TCP connections, so the middleware is only a cookie-presence gate and every admin page/action/API route
+// re-verifies the session against MariaDB through requireAdmin()/getCurrentUser().
 
-export const SESSION_COOKIE = "forher_session";
+import { SESSION_COOKIE } from "@/lib/auth/cookie";
+export { SESSION_COOKIE };
 const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 // Sliding expiration: only bump expires_at when at least this much of the
 // session's life has already elapsed, so an active user doesn't cause a
@@ -17,25 +19,6 @@ export type SessionProfile = {
   email: string | null;
   role: string;
 };
-
-// middleware.ts already verifies the session (2 Supabase queries) for every
-// /admin/:path* request before the route even renders. Forwarding the
-// result through this request header lets requireAdmin() reuse it instead
-// of repeating the same 2 queries — internal to the request pipeline only,
-// never present on the actual response the browser receives, and always
-// overwritten by middleware itself so a client can't forge it.
-export const ADMIN_SESSION_HEADER = "x-admin-session-user";
-
-export function parseAdminSessionHeader(value: string | null): SessionProfile | null {
-  if (!value) return null;
-  try {
-    const parsed = JSON.parse(decodeURIComponent(value));
-    if (parsed && typeof parsed.id === "string" && typeof parsed.role === "string") return parsed as SessionProfile;
-  } catch {
-    // fall through
-  }
-  return null;
-}
 
 export function sessionCookieOptions(maxAgeSeconds: number) {
   return {
@@ -73,61 +56,43 @@ async function hashToken(token: string): Promise<string> {
 // Returns the raw token to set as the cookie value — only the hash is ever
 // persisted, so a leaked database row can't be replayed as a session.
 export async function createSession(userId: string): Promise<string> {
-  if (!supabaseAdmin) throw new Error("Supabase admin client is not configured.");
-
   const token = generateToken();
   const tokenHash = await hashToken(token);
-  const expiresAt = new Date(Date.now() + SESSION_DURATION_MS).toISOString();
-
-  const { error } = await supabaseAdmin.from("sessions").insert({
-    user_id: userId,
-    token_hash: tokenHash,
-    expires_at: expiresAt,
-  });
-
-  if (error) throw error;
+  const expiresAt = toDb(Date.now() + SESSION_DURATION_MS);
+  await db.execute("INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, ?)", [newId(), userId, tokenHash, expiresAt]);
   return token;
 }
 
-export async function getSessionUser(token: string | undefined): Promise<SessionProfile | null> {
-  if (!token || !supabaseAdmin) return null;
+type SessionRow = { session_id: string; expires_at: string; id: string; full_name: string; email: string | null; role: string };
 
+export async function getSessionUser(token: string | undefined): Promise<SessionProfile | null> {
+  if (!token) return null;
   const tokenHash = await hashToken(token);
 
-  const { data: session } = await supabaseAdmin
-    .from("sessions")
-    .select("id, user_id, expires_at")
-    .eq("token_hash", tokenHash)
-    .maybeSingle();
+  // One round-trip: session + profile. expires_at is compared in JS (UTC) so behaviour is identical to before.
+  const row = await db.queryOne<SessionRow>(
+    `SELECT s.id AS session_id, s.expires_at, p.id, p.full_name, p.email, p.role
+       FROM sessions s JOIN profiles p ON p.id = s.user_id
+      WHERE s.token_hash = ?`,
+    [tokenHash],
+  );
+  if (!row) return null;
 
-  if (!session) return null;
-  if (new Date(session.expires_at).getTime() <= Date.now()) {
-    await supabaseAdmin.from("sessions").delete().eq("id", session.id);
+  const expiresMs = new Date(String(row.expires_at).replace(" ", "T") + "Z").getTime();
+  if (expiresMs <= Date.now()) {
+    await db.execute("DELETE FROM sessions WHERE id = ?", [row.session_id]);
     return null;
   }
 
-  const { data: profile } = await supabaseAdmin
-    .from("profiles")
-    .select("id, full_name, email, role")
-    .eq("id", session.user_id)
-    .maybeSingle();
-
-  if (!profile) return null;
-
   const now = Date.now();
-  const timeUntilExpiry = new Date(session.expires_at).getTime() - now;
-  if (timeUntilExpiry < SESSION_DURATION_MS - SESSION_REFRESH_THRESHOLD_MS) {
-    await supabaseAdmin
-      .from("sessions")
-      .update({ expires_at: new Date(now + SESSION_DURATION_MS).toISOString(), last_used_at: new Date(now).toISOString() })
-      .eq("id", session.id);
+  if (expiresMs - now < SESSION_DURATION_MS - SESSION_REFRESH_THRESHOLD_MS) {
+    await db.execute("UPDATE sessions SET expires_at = ?, last_used_at = ? WHERE id = ?", [toDb(now + SESSION_DURATION_MS), toDb(now), row.session_id]);
   }
-
-  return profile as SessionProfile;
+  return { id: row.id, full_name: row.full_name, email: row.email, role: row.role };
 }
 
 export async function revokeSession(token: string | undefined): Promise<void> {
-  if (!token || !supabaseAdmin) return;
+  if (!token) return;
   const tokenHash = await hashToken(token);
-  await supabaseAdmin.from("sessions").delete().eq("token_hash", tokenHash);
+  await db.execute("DELETE FROM sessions WHERE token_hash = ?", [tokenHash]);
 }

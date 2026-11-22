@@ -5,7 +5,6 @@ import { Pagination } from "@/components/admin/pagination";
 import { ProductFilters } from "@/components/admin/product-filters";
 import { ProductsTable } from "@/components/admin/products-table";
 import { getAdminProductCounts, getAdminProducts, getCategoryOptions, type ActiveFilter, type StockFilter } from "@/lib/admin/products";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 const SORT_MAP: Record<string, { sortBy: "created_at" | "name" | "selling_price" | "stock_quantity"; sortDir: "asc" | "desc" }> = {
   newest: { sortBy: "created_at", sortDir: "desc" },
@@ -21,19 +20,13 @@ export default async function AdminProductsPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const params = await searchParams;
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
   const sort = SORT_MAP[params.sort ?? "newest"] ?? SORT_MAP.newest;
   const page = Math.max(1, Number(params.page) || 1);
 
   const [categories, counts, result] = await Promise.all([
-    getCategoryOptions(supabase),
-    getAdminProductCounts(supabase),
-    getAdminProducts(supabase, {
+    getCategoryOptions(),
+    getAdminProductCounts(),
+    getAdminProducts({
       search: params.search,
       categoryId: params.category,
       active: (params.active as ActiveFilter) ?? "all",

@@ -1,0 +1,2272 @@
+{
+ "at": "2026-11-21T13:02:53.364Z",
+ "total": 128,
+ "failed": 0,
+ "results": [
+  {
+   "area": "page",
+   "name": "anon desktop home",
+   "ok": true,
+   "note": "200 2790ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop products",
+   "ok": true,
+   "note": "200 2715ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop products search (ar)",
+   "ok": true,
+   "note": "200 2646ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop products search (none)",
+   "ok": true,
+   "note": "200 2655ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop categories",
+   "ok": true,
+   "note": "200 2658ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop category",
+   "ok": true,
+   "note": "200 2524ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop product detail",
+   "ok": true,
+   "note": "200 2552ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop product detail (colours)",
+   "ok": true,
+   "note": "200 2545ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop login",
+   "ok": true,
+   "note": "200 2474ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop register",
+   "ok": true,
+   "note": "200 2434ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop cart (anon)",
+   "ok": true,
+   "note": "200 2435ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop wishlist (anon)",
+   "ok": true,
+   "note": "200 2416ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop checkout (anon)",
+   "ok": true,
+   "note": "200 2445ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop subcategory",
+   "ok": true,
+   "note": "200 2821ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop product detail (sizes)",
+   "ok": true,
+   "note": "200 2543ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop sitemap",
+   "ok": true,
+   "note": "200 2285ms"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop robots",
+   "ok": true,
+   "note": "200 2135ms"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop unknown route",
+   "ok": true,
+   "note": "200 2418ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop unknown product id",
+   "ok": true,
+   "note": "200 2431ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon desktop admin (anon => login)",
+   "ok": true,
+   "note": "200 2467ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "customer desktop account",
+   "ok": true,
+   "note": "200 2477ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "customer desktop orders",
+   "ok": true,
+   "note": "200 2625ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "customer desktop order detail",
+   "ok": true,
+   "note": "200 2455ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "customer desktop cart",
+   "ok": true,
+   "note": "200 2445ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "customer desktop wishlist",
+   "ok": true,
+   "note": "200 2426ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "customer desktop checkout",
+   "ok": true,
+   "note": "200 2435ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "customer desktop admin (customer => unauthorized)",
+   "ok": true,
+   "note": "200 2404ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop dashboard",
+   "ok": true,
+   "note": "200 2652ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop products",
+   "ok": true,
+   "note": "200 2554ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop products search",
+   "ok": true,
+   "note": "200 2448ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop product new",
+   "ok": true,
+   "note": "200 2604ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop product edit",
+   "ok": true,
+   "note": "200 2524ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop product details",
+   "ok": true,
+   "note": "200 2498ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop categories",
+   "ok": true,
+   "note": "200 2932ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop category new",
+   "ok": true,
+   "note": "200 2422ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop category edit",
+   "ok": true,
+   "note": "200 2444ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop inventory",
+   "ok": true,
+   "note": "200 2603ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop orders",
+   "ok": true,
+   "note": "200 2728ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop order new",
+   "ok": true,
+   "note": "200 2482ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop order detail",
+   "ok": true,
+   "note": "200 2439ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop order print",
+   "ok": true,
+   "note": "200 2463ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop orders print",
+   "ok": true,
+   "note": "200 2447ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop suppliers",
+   "ok": true,
+   "note": "200 2953ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop supplier new",
+   "ok": true,
+   "note": "200 2410ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop supplier edit",
+   "ok": true,
+   "note": "200 2601ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop purchases",
+   "ok": true,
+   "note": "200 2464ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop purchase new",
+   "ok": true,
+   "note": "200 2532ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop customers",
+   "ok": true,
+   "note": "200 2505ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop customer detail",
+   "ok": true,
+   "note": "200 2456ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop shipping",
+   "ok": true,
+   "note": "200 2489ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop coupons",
+   "ok": true,
+   "note": "200 2456ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop coupon new",
+   "ok": true,
+   "note": "200 2444ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop coupon edit",
+   "ok": true,
+   "note": "200 2419ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop users",
+   "ok": true,
+   "note": "200 2512ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin desktop user detail",
+   "ok": true,
+   "note": "200 2468ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "admin desktop dashboard",
+   "ok": true,
+   "note": "200 2752ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "admin desktop products",
+   "ok": true,
+   "note": "200 2534ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "admin desktop products search",
+   "ok": true,
+   "note": "200 2431ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "admin desktop product new",
+   "ok": true,
+   "note": "200 2504ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "admin desktop coupons (plain admin => unauthorized)",
+   "ok": true,
+   "note": "200 2467ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile home",
+   "ok": true,
+   "note": "200 3157ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile products",
+   "ok": true,
+   "note": "200 2831ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile products search (ar)",
+   "ok": true,
+   "note": "200 2814ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile products search (none)",
+   "ok": true,
+   "note": "200 2804ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile categories",
+   "ok": true,
+   "note": "200 2662ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile category",
+   "ok": true,
+   "note": "200 2500ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile product detail",
+   "ok": true,
+   "note": "200 2832ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile product detail (colours)",
+   "ok": true,
+   "note": "200 2714ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile login",
+   "ok": true,
+   "note": "200 2391ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile register",
+   "ok": true,
+   "note": "200 2413ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile cart (anon)",
+   "ok": true,
+   "note": "200 2448ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile wishlist (anon)",
+   "ok": true,
+   "note": "200 2441ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile checkout (anon)",
+   "ok": true,
+   "note": "200 2427ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile subcategory",
+   "ok": true,
+   "note": "200 3021ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile product detail (sizes)",
+   "ok": true,
+   "note": "200 2698ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile sitemap",
+   "ok": true,
+   "note": "200 2254ms"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile robots",
+   "ok": true,
+   "note": "200 2182ms"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile unknown route",
+   "ok": true,
+   "note": "200 2418ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile unknown product id",
+   "ok": true,
+   "note": "200 2403ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "anon mobile admin (anon => login)",
+   "ok": true,
+   "note": "200 2420ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "customer mobile account",
+   "ok": true,
+   "note": "200 2530ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "customer mobile orders",
+   "ok": true,
+   "note": "200 2671ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "customer mobile order detail",
+   "ok": true,
+   "note": "200 2413ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "customer mobile cart",
+   "ok": true,
+   "note": "200 2403ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "customer mobile wishlist",
+   "ok": true,
+   "note": "200 2441ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "customer mobile checkout",
+   "ok": true,
+   "note": "200 2536ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "customer mobile admin (customer => unauthorized)",
+   "ok": true,
+   "note": "200 2392ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile dashboard",
+   "ok": true,
+   "note": "200 2791ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile products",
+   "ok": true,
+   "note": "200 2647ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile products search",
+   "ok": true,
+   "note": "200 2463ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile product new",
+   "ok": true,
+   "note": "200 2536ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile product edit",
+   "ok": true,
+   "note": "200 2556ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile product details",
+   "ok": true,
+   "note": "200 2410ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile categories",
+   "ok": true,
+   "note": "200 3062ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile category new",
+   "ok": true,
+   "note": "200 2428ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile category edit",
+   "ok": true,
+   "note": "200 2440ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile inventory",
+   "ok": true,
+   "note": "200 2672ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile orders",
+   "ok": true,
+   "note": "200 2675ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile order new",
+   "ok": true,
+   "note": "200 2493ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile order detail",
+   "ok": true,
+   "note": "200 2433ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile order print",
+   "ok": true,
+   "note": "200 2424ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile orders print",
+   "ok": true,
+   "note": "200 2423ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile suppliers",
+   "ok": true,
+   "note": "200 2969ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile supplier new",
+   "ok": true,
+   "note": "200 2403ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile supplier edit",
+   "ok": true,
+   "note": "200 2626ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile purchases",
+   "ok": true,
+   "note": "200 2414ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile purchase new",
+   "ok": true,
+   "note": "200 2661ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile customers",
+   "ok": true,
+   "note": "200 2418ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile customer detail",
+   "ok": true,
+   "note": "200 2436ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile shipping",
+   "ok": true,
+   "note": "200 2523ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile coupons",
+   "ok": true,
+   "note": "200 2442ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile coupon new",
+   "ok": true,
+   "note": "200 2404ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile coupon edit",
+   "ok": true,
+   "note": "200 2423ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile users",
+   "ok": true,
+   "note": "200 2496ms dir=ltr"
+  },
+  {
+   "area": "page",
+   "name": "super_admin mobile user detail",
+   "ok": true,
+   "note": "200 2450ms dir=ltr"
+  },
+  {
+   "area": "customer-ui",
+   "name": "login form → account page shows profile; wrong password shows an error",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "customer-ui",
+   "name": "add to cart from product page, update in cart page, coupon, checkout COD, order history/detail",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "customer-ui",
+   "name": "wishlist heart on product page adds and removes",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "customer-ui",
+   "name": "logout button ends the session",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin-ui",
+   "name": "create product (Arabic+emoji), upload image, edit price/stock, delete",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin-ui",
+   "name": "delete product / category / supplier from the admin UI",
+   "ok": true,
+   "note": "NOT IMPLEMENTED (also absent before the migration: only deleteCouponAction exists; products are hidden with the active toggle)"
+  },
+  {
+   "area": "admin-ui",
+   "name": "product active toggle hides the test product",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin-ui",
+   "name": "category create → edit (delete NOT IMPLEMENTED)",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin-ui",
+   "name": "supplier create → edit (delete NOT IMPLEMENTED)",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin-ui",
+   "name": "coupon create (super admin) → edit → delete unused coupon",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin-ui",
+   "name": "order status update reflects in customer's order page",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin-ui",
+   "name": "purchase (received) increases stock of the chosen test product",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "responsive",
+   "name": "external hosts contacted by the browser (all intercepted locally, none reached the network)",
+   "ok": true,
+   "note": "forher-272.com"
+  }
+ ],
+ "pageIssues": [
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "home",
+   "path": "/",
+   "status": 200,
+   "ms": 2790,
+   "finalUrl": "/",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "products",
+   "path": "/products",
+   "status": 200,
+   "ms": 2715,
+   "finalUrl": "/products",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "products search (ar)",
+   "path": "/products?q=%D9%81%D8%B3%D8%AA%D8%A7%D9%86",
+   "status": 200,
+   "ms": 2646,
+   "finalUrl": "/products",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "products search (none)",
+   "path": "/products?q=zzzzzzzzqq",
+   "status": 200,
+   "ms": 2655,
+   "finalUrl": "/products",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "categories",
+   "path": "/categories",
+   "status": 200,
+   "ms": 2658,
+   "finalUrl": "/categories",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "category",
+   "path": "/categories/body-care",
+   "status": 200,
+   "ms": 2524,
+   "finalUrl": "/categories/body-care",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "product detail",
+   "path": "/product/e3d6307f-1300-4ac0-9d44-659d9bacc997",
+   "status": 200,
+   "ms": 2552,
+   "finalUrl": "/product/e3d6307f-1300-4ac0-9d44-659d9bacc997",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "product detail (colours)",
+   "path": "/product/ed558e8a-f1e0-4d9e-8cf7-00389d03f755",
+   "status": 200,
+   "ms": 2545,
+   "finalUrl": "/product/ed558e8a-f1e0-4d9e-8cf7-00389d03f755",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "login",
+   "path": "/login",
+   "status": 200,
+   "ms": 2474,
+   "finalUrl": "/login",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "register",
+   "path": "/register",
+   "status": 200,
+   "ms": 2434,
+   "finalUrl": "/register",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "cart (anon)",
+   "path": "/cart",
+   "status": 200,
+   "ms": 2435,
+   "finalUrl": "/login",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "wishlist (anon)",
+   "path": "/wishlist",
+   "status": 200,
+   "ms": 2416,
+   "finalUrl": "/login",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "checkout (anon)",
+   "path": "/checkout",
+   "status": 200,
+   "ms": 2445,
+   "finalUrl": "/login",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "subcategory",
+   "path": "/categories/clothes/pants",
+   "status": 200,
+   "ms": 2821,
+   "finalUrl": "/products",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "product detail (sizes)",
+   "path": "/product/7c19b1f3-bcd8-4e22-91d1-549662e54158",
+   "status": 200,
+   "ms": 2543,
+   "finalUrl": "/product/7c19b1f3-bcd8-4e22-91d1-549662e54158",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "sitemap",
+   "path": "/sitemap.xml",
+   "status": 200,
+   "ms": 2285,
+   "finalUrl": "/sitemap.xml",
+   "dir": "",
+   "lang": "",
+   "hasArabic": false,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "robots",
+   "path": "/robots.txt",
+   "status": 200,
+   "ms": 2135,
+   "finalUrl": "/robots.txt",
+   "dir": "",
+   "lang": "",
+   "hasArabic": false,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "unknown route",
+   "path": "/definitely-not-a-page",
+   "status": 200,
+   "ms": 2418,
+   "finalUrl": "/definitely-not-a-page",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": false,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "unknown product id",
+   "path": "/product/11111111-2222-4333-8444-555555555555",
+   "status": 200,
+   "ms": 2431,
+   "finalUrl": "/product/11111111-2222-4333-8444-555555555555",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": false,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "desktop",
+   "label": "admin (anon => login)",
+   "path": "/admin",
+   "status": 200,
+   "ms": 2467,
+   "finalUrl": "/login",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "customer",
+   "vp": "desktop",
+   "label": "account",
+   "path": "/account",
+   "status": 200,
+   "ms": 2477,
+   "finalUrl": "/account",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "customer",
+   "vp": "desktop",
+   "label": "orders",
+   "path": "/orders",
+   "status": 200,
+   "ms": 2625,
+   "finalUrl": "/orders",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "customer",
+   "vp": "desktop",
+   "label": "order detail",
+   "path": "/orders/43e9d3c8-9dfd-4a55-b289-16a1dde1b307",
+   "status": 200,
+   "ms": 2455,
+   "finalUrl": "/orders/43e9d3c8-9dfd-4a55-b289-16a1dde1b307",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "customer",
+   "vp": "desktop",
+   "label": "cart",
+   "path": "/cart",
+   "status": 200,
+   "ms": 2445,
+   "finalUrl": "/cart",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "customer",
+   "vp": "desktop",
+   "label": "wishlist",
+   "path": "/wishlist",
+   "status": 200,
+   "ms": 2426,
+   "finalUrl": "/wishlist",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "customer",
+   "vp": "desktop",
+   "label": "checkout",
+   "path": "/checkout",
+   "status": 200,
+   "ms": 2435,
+   "finalUrl": "/checkout",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "customer",
+   "vp": "desktop",
+   "label": "admin (customer => unauthorized)",
+   "path": "/admin",
+   "status": 200,
+   "ms": 2404,
+   "finalUrl": "/admin/unauthorized",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "dashboard",
+   "path": "/admin",
+   "status": 200,
+   "ms": 2652,
+   "finalUrl": "/admin",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "products",
+   "path": "/admin/products",
+   "status": 200,
+   "ms": 2554,
+   "finalUrl": "/admin/products",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "products search",
+   "path": "/admin/products?search=%D9%81%D8%B3%D8%AA%D8%A7%D9%86",
+   "status": 200,
+   "ms": 2448,
+   "finalUrl": "/admin/products",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "product new",
+   "path": "/admin/products/new",
+   "status": 200,
+   "ms": 2604,
+   "finalUrl": "/admin/products/new",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "product edit",
+   "path": "/admin/products/e3d6307f-1300-4ac0-9d44-659d9bacc997",
+   "status": 200,
+   "ms": 2524,
+   "finalUrl": "/admin/products/e3d6307f-1300-4ac0-9d44-659d9bacc997",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "product details",
+   "path": "/admin/products/e3d6307f-1300-4ac0-9d44-659d9bacc997/details",
+   "status": 200,
+   "ms": 2498,
+   "finalUrl": "/admin/products/e3d6307f-1300-4ac0-9d44-659d9bacc997/details",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "categories",
+   "path": "/admin/categories",
+   "status": 200,
+   "ms": 2932,
+   "finalUrl": "/admin/categories",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "category new",
+   "path": "/admin/categories/new",
+   "status": 200,
+   "ms": 2422,
+   "finalUrl": "/admin/categories/new",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "category edit",
+   "path": "/admin/categories/319d2a58-397b-4459-b9a3-3d4f80b71611",
+   "status": 200,
+   "ms": 2444,
+   "finalUrl": "/admin/categories/319d2a58-397b-4459-b9a3-3d4f80b71611",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "inventory",
+   "path": "/admin/inventory",
+   "status": 200,
+   "ms": 2603,
+   "finalUrl": "/admin/inventory",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "orders",
+   "path": "/admin/orders",
+   "status": 200,
+   "ms": 2728,
+   "finalUrl": "/admin/orders",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "order new",
+   "path": "/admin/orders/new",
+   "status": 200,
+   "ms": 2482,
+   "finalUrl": "/admin/orders/new",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "order detail",
+   "path": "/admin/orders/9cb6c1f3-c3a4-405c-8bf7-142b15edfb67",
+   "status": 200,
+   "ms": 2439,
+   "finalUrl": "/admin/orders/9cb6c1f3-c3a4-405c-8bf7-142b15edfb67",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "order print",
+   "path": "/admin/orders/9cb6c1f3-c3a4-405c-8bf7-142b15edfb67/print",
+   "status": 200,
+   "ms": 2463,
+   "finalUrl": "/admin/orders/9cb6c1f3-c3a4-405c-8bf7-142b15edfb67/print",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "orders print",
+   "path": "/admin/orders/print?ids=9cb6c1f3-c3a4-405c-8bf7-142b15edfb67",
+   "status": 200,
+   "ms": 2447,
+   "finalUrl": "/admin/orders/print",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "suppliers",
+   "path": "/admin/suppliers",
+   "status": 200,
+   "ms": 2953,
+   "finalUrl": "/admin/suppliers",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "supplier new",
+   "path": "/admin/suppliers/new",
+   "status": 200,
+   "ms": 2410,
+   "finalUrl": "/admin/suppliers/new",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "supplier edit",
+   "path": "/admin/suppliers/ee4a40d0-c4b4-4c7f-b000-037ea03edbd6",
+   "status": 200,
+   "ms": 2601,
+   "finalUrl": "/admin/suppliers/ee4a40d0-c4b4-4c7f-b000-037ea03edbd6",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "purchases",
+   "path": "/admin/purchases",
+   "status": 200,
+   "ms": 2464,
+   "finalUrl": "/admin/purchases",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "purchase new",
+   "path": "/admin/purchases/new",
+   "status": 200,
+   "ms": 2532,
+   "finalUrl": "/admin/purchases/new",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "customers",
+   "path": "/admin/customers",
+   "status": 200,
+   "ms": 2505,
+   "finalUrl": "/admin/customers",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "customer detail",
+   "path": "/admin/customers/c475b8cb-21ac-4370-8720-001492df9204",
+   "status": 200,
+   "ms": 2456,
+   "finalUrl": "/admin/customers/c475b8cb-21ac-4370-8720-001492df9204",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "shipping",
+   "path": "/admin/shipping",
+   "status": 200,
+   "ms": 2489,
+   "finalUrl": "/admin/shipping",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "coupons",
+   "path": "/admin/coupons",
+   "status": 200,
+   "ms": 2456,
+   "finalUrl": "/admin/coupons",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "coupon new",
+   "path": "/admin/coupons/new",
+   "status": 200,
+   "ms": 2444,
+   "finalUrl": "/admin/coupons/new",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "coupon edit",
+   "path": "/admin/coupons/86167c8d-5923-4b99-8f9f-ad6dfea5369b",
+   "status": 200,
+   "ms": 2419,
+   "finalUrl": "/admin/coupons/86167c8d-5923-4b99-8f9f-ad6dfea5369b",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "users",
+   "path": "/admin/users",
+   "status": 200,
+   "ms": 2512,
+   "finalUrl": "/admin/users",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "desktop",
+   "label": "user detail",
+   "path": "/admin/users/c4e666e4-e49c-11f1-9106-aa8a91170d80",
+   "status": 200,
+   "ms": 2468,
+   "finalUrl": "/admin/users/c4e666e4-e49c-11f1-9106-aa8a91170d80",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": false,
+   "problems": []
+  },
+  {
+   "role": "admin",
+   "vp": "desktop",
+   "label": "dashboard",
+   "path": "/admin",
+   "status": 200,
+   "ms": 2752,
+   "finalUrl": "/admin/orders",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "admin",
+   "vp": "desktop",
+   "label": "products",
+   "path": "/admin/products",
+   "status": 200,
+   "ms": 2534,
+   "finalUrl": "/admin/products",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "admin",
+   "vp": "desktop",
+   "label": "products search",
+   "path": "/admin/products?search=%D9%81%D8%B3%D8%AA%D8%A7%D9%86",
+   "status": 200,
+   "ms": 2431,
+   "finalUrl": "/admin/products",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "admin",
+   "vp": "desktop",
+   "label": "product new",
+   "path": "/admin/products/new",
+   "status": 200,
+   "ms": 2504,
+   "finalUrl": "/admin/products/new",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "admin",
+   "vp": "desktop",
+   "label": "coupons (plain admin => unauthorized)",
+   "path": "/admin/coupons",
+   "status": 200,
+   "ms": 2467,
+   "finalUrl": "/admin/unauthorized",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "home",
+   "path": "/",
+   "status": 200,
+   "ms": 3157,
+   "finalUrl": "/",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "products",
+   "path": "/products",
+   "status": 200,
+   "ms": 2831,
+   "finalUrl": "/products",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "products search (ar)",
+   "path": "/products?q=%D9%81%D8%B3%D8%AA%D8%A7%D9%86",
+   "status": 200,
+   "ms": 2814,
+   "finalUrl": "/products",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "products search (none)",
+   "path": "/products?q=zzzzzzzzqq",
+   "status": 200,
+   "ms": 2804,
+   "finalUrl": "/products",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "categories",
+   "path": "/categories",
+   "status": 200,
+   "ms": 2662,
+   "finalUrl": "/categories",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "category",
+   "path": "/categories/body-care",
+   "status": 200,
+   "ms": 2500,
+   "finalUrl": "/categories/body-care",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "product detail",
+   "path": "/product/e3d6307f-1300-4ac0-9d44-659d9bacc997",
+   "status": 200,
+   "ms": 2832,
+   "finalUrl": "/product/e3d6307f-1300-4ac0-9d44-659d9bacc997",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "product detail (colours)",
+   "path": "/product/ed558e8a-f1e0-4d9e-8cf7-00389d03f755",
+   "status": 200,
+   "ms": 2714,
+   "finalUrl": "/product/ed558e8a-f1e0-4d9e-8cf7-00389d03f755",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "login",
+   "path": "/login",
+   "status": 200,
+   "ms": 2391,
+   "finalUrl": "/login",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "register",
+   "path": "/register",
+   "status": 200,
+   "ms": 2413,
+   "finalUrl": "/register",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "cart (anon)",
+   "path": "/cart",
+   "status": 200,
+   "ms": 2448,
+   "finalUrl": "/login",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "wishlist (anon)",
+   "path": "/wishlist",
+   "status": 200,
+   "ms": 2441,
+   "finalUrl": "/login",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "checkout (anon)",
+   "path": "/checkout",
+   "status": 200,
+   "ms": 2427,
+   "finalUrl": "/login",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "subcategory",
+   "path": "/categories/clothes/pants",
+   "status": 200,
+   "ms": 3021,
+   "finalUrl": "/products",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "product detail (sizes)",
+   "path": "/product/7c19b1f3-bcd8-4e22-91d1-549662e54158",
+   "status": 200,
+   "ms": 2698,
+   "finalUrl": "/product/7c19b1f3-bcd8-4e22-91d1-549662e54158",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "sitemap",
+   "path": "/sitemap.xml",
+   "status": 200,
+   "ms": 2254,
+   "finalUrl": "/sitemap.xml",
+   "dir": "",
+   "lang": "",
+   "hasArabic": false,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "robots",
+   "path": "/robots.txt",
+   "status": 200,
+   "ms": 2182,
+   "finalUrl": "/robots.txt",
+   "dir": "",
+   "lang": "",
+   "hasArabic": false,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "unknown route",
+   "path": "/definitely-not-a-page",
+   "status": 200,
+   "ms": 2418,
+   "finalUrl": "/definitely-not-a-page",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": false,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "unknown product id",
+   "path": "/product/11111111-2222-4333-8444-555555555555",
+   "status": 200,
+   "ms": 2403,
+   "finalUrl": "/product/11111111-2222-4333-8444-555555555555",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": false,
+   "problems": []
+  },
+  {
+   "role": "anon",
+   "vp": "mobile",
+   "label": "admin (anon => login)",
+   "path": "/admin",
+   "status": 200,
+   "ms": 2420,
+   "finalUrl": "/login",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "customer",
+   "vp": "mobile",
+   "label": "account",
+   "path": "/account",
+   "status": 200,
+   "ms": 2530,
+   "finalUrl": "/account",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "customer",
+   "vp": "mobile",
+   "label": "orders",
+   "path": "/orders",
+   "status": 200,
+   "ms": 2671,
+   "finalUrl": "/orders",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "customer",
+   "vp": "mobile",
+   "label": "order detail",
+   "path": "/orders/43e9d3c8-9dfd-4a55-b289-16a1dde1b307",
+   "status": 200,
+   "ms": 2413,
+   "finalUrl": "/orders/43e9d3c8-9dfd-4a55-b289-16a1dde1b307",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "customer",
+   "vp": "mobile",
+   "label": "cart",
+   "path": "/cart",
+   "status": 200,
+   "ms": 2403,
+   "finalUrl": "/cart",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "customer",
+   "vp": "mobile",
+   "label": "wishlist",
+   "path": "/wishlist",
+   "status": 200,
+   "ms": 2441,
+   "finalUrl": "/wishlist",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "customer",
+   "vp": "mobile",
+   "label": "checkout",
+   "path": "/checkout",
+   "status": 200,
+   "ms": 2536,
+   "finalUrl": "/checkout",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "customer",
+   "vp": "mobile",
+   "label": "admin (customer => unauthorized)",
+   "path": "/admin",
+   "status": 200,
+   "ms": 2392,
+   "finalUrl": "/admin/unauthorized",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "dashboard",
+   "path": "/admin",
+   "status": 200,
+   "ms": 2791,
+   "finalUrl": "/admin",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "products",
+   "path": "/admin/products",
+   "status": 200,
+   "ms": 2647,
+   "finalUrl": "/admin/products",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "products search",
+   "path": "/admin/products?search=%D9%81%D8%B3%D8%AA%D8%A7%D9%86",
+   "status": 200,
+   "ms": 2463,
+   "finalUrl": "/admin/products",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "product new",
+   "path": "/admin/products/new",
+   "status": 200,
+   "ms": 2536,
+   "finalUrl": "/admin/products/new",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "product edit",
+   "path": "/admin/products/e3d6307f-1300-4ac0-9d44-659d9bacc997",
+   "status": 200,
+   "ms": 2556,
+   "finalUrl": "/admin/products/e3d6307f-1300-4ac0-9d44-659d9bacc997",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "product details",
+   "path": "/admin/products/e3d6307f-1300-4ac0-9d44-659d9bacc997/details",
+   "status": 200,
+   "ms": 2410,
+   "finalUrl": "/admin/products/e3d6307f-1300-4ac0-9d44-659d9bacc997/details",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "categories",
+   "path": "/admin/categories",
+   "status": 200,
+   "ms": 3062,
+   "finalUrl": "/admin/categories",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "category new",
+   "path": "/admin/categories/new",
+   "status": 200,
+   "ms": 2428,
+   "finalUrl": "/admin/categories/new",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "category edit",
+   "path": "/admin/categories/319d2a58-397b-4459-b9a3-3d4f80b71611",
+   "status": 200,
+   "ms": 2440,
+   "finalUrl": "/admin/categories/319d2a58-397b-4459-b9a3-3d4f80b71611",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "inventory",
+   "path": "/admin/inventory",
+   "status": 200,
+   "ms": 2672,
+   "finalUrl": "/admin/inventory",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "orders",
+   "path": "/admin/orders",
+   "status": 200,
+   "ms": 2675,
+   "finalUrl": "/admin/orders",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "order new",
+   "path": "/admin/orders/new",
+   "status": 200,
+   "ms": 2493,
+   "finalUrl": "/admin/orders/new",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "order detail",
+   "path": "/admin/orders/9cb6c1f3-c3a4-405c-8bf7-142b15edfb67",
+   "status": 200,
+   "ms": 2433,
+   "finalUrl": "/admin/orders/9cb6c1f3-c3a4-405c-8bf7-142b15edfb67",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "order print",
+   "path": "/admin/orders/9cb6c1f3-c3a4-405c-8bf7-142b15edfb67/print",
+   "status": 200,
+   "ms": 2424,
+   "finalUrl": "/admin/orders/9cb6c1f3-c3a4-405c-8bf7-142b15edfb67/print",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "orders print",
+   "path": "/admin/orders/print?ids=9cb6c1f3-c3a4-405c-8bf7-142b15edfb67",
+   "status": 200,
+   "ms": 2423,
+   "finalUrl": "/admin/orders/print",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "suppliers",
+   "path": "/admin/suppliers",
+   "status": 200,
+   "ms": 2969,
+   "finalUrl": "/admin/suppliers",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "supplier new",
+   "path": "/admin/suppliers/new",
+   "status": 200,
+   "ms": 2403,
+   "finalUrl": "/admin/suppliers/new",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "supplier edit",
+   "path": "/admin/suppliers/ee4a40d0-c4b4-4c7f-b000-037ea03edbd6",
+   "status": 200,
+   "ms": 2626,
+   "finalUrl": "/admin/suppliers/ee4a40d0-c4b4-4c7f-b000-037ea03edbd6",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "purchases",
+   "path": "/admin/purchases",
+   "status": 200,
+   "ms": 2414,
+   "finalUrl": "/admin/purchases",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "purchase new",
+   "path": "/admin/purchases/new",
+   "status": 200,
+   "ms": 2661,
+   "finalUrl": "/admin/purchases/new",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "customers",
+   "path": "/admin/customers",
+   "status": 200,
+   "ms": 2418,
+   "finalUrl": "/admin/customers",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "customer detail",
+   "path": "/admin/customers/c475b8cb-21ac-4370-8720-001492df9204",
+   "status": 200,
+   "ms": 2436,
+   "finalUrl": "/admin/customers/c475b8cb-21ac-4370-8720-001492df9204",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "shipping",
+   "path": "/admin/shipping",
+   "status": 200,
+   "ms": 2523,
+   "finalUrl": "/admin/shipping",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "coupons",
+   "path": "/admin/coupons",
+   "status": 200,
+   "ms": 2442,
+   "finalUrl": "/admin/coupons",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "coupon new",
+   "path": "/admin/coupons/new",
+   "status": 200,
+   "ms": 2404,
+   "finalUrl": "/admin/coupons/new",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "coupon edit",
+   "path": "/admin/coupons/86167c8d-5923-4b99-8f9f-ad6dfea5369b",
+   "status": 200,
+   "ms": 2423,
+   "finalUrl": "/admin/coupons/86167c8d-5923-4b99-8f9f-ad6dfea5369b",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "users",
+   "path": "/admin/users",
+   "status": 200,
+   "ms": 2496,
+   "finalUrl": "/admin/users",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": true,
+   "problems": []
+  },
+  {
+   "role": "super_admin",
+   "vp": "mobile",
+   "label": "user detail",
+   "path": "/admin/users/c4e666e4-e49c-11f1-9106-aa8a91170d80",
+   "status": 200,
+   "ms": 2450,
+   "finalUrl": "/admin/users/c4e666e4-e49c-11f1-9106-aa8a91170d80",
+   "dir": "ltr",
+   "lang": "en",
+   "hasArabic": false,
+   "problems": []
+  }
+ ]
+}

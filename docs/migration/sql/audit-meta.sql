@@ -1,0 +1,30 @@
+select '## COLUMNS';
+select table_name||'|'||ordinal_position||'|'||column_name||'|'||format_type(a.atttypid,a.atttypmod)||'|'||case when is_nullable='YES' then 'NULL' else 'NOT NULL' end||'|'||coalesce(column_default,'')||'|'||coalesce(identity_generation,'')
+from information_schema.columns c join pg_attribute a on a.attrelid=('public.'||quote_ident(c.table_name))::regclass and a.attname=c.column_name
+where table_schema='public' order by table_name, ordinal_position;
+select '## CONSTRAINTS';
+select conrelid::regclass::text||'|'||conname||'|'||contype::text||'|'||pg_get_constraintdef(oid) from pg_constraint where connamespace='public'::regnamespace order by conrelid::regclass::text, contype, conname;
+select '## INDEXES';
+select tablename||'|'||indexname||'|'||indexdef from pg_indexes where schemaname='public' order by 1;
+select '## POLICIES';
+select tablename||'|'||policyname||'|'||cmd||'|permissive='||permissive||'|roles='||roles::text||'|USING='||coalesce(qual,'-')||'|CHECK='||coalesce(with_check,'-') from pg_policies where schemaname='public' order by 1;
+select '## RLS';
+select relname||'|rls='||relrowsecurity||'|force='||relforcerowsecurity||'|owner='||pg_get_userbyid(relowner) from pg_class where relnamespace='public'::regnamespace and relkind='r' order by 1;
+select '## TABLE GRANTS (grantee|priv list)';
+select table_name||'|'||grantee||'|'||string_agg(privilege_type,',' order by privilege_type) from information_schema.role_table_grants where table_schema='public' group by table_name,grantee order by 1;
+select '## SCHEMA PRIVS';
+select nspname||'|owner='||pg_get_userbyid(nspowner)||'|acl='||coalesce(nspacl::text,'') from pg_namespace where nspname in ('public');
+select '## SEQ GRANTS';
+select c.relname||'|'||coalesce(c.relacl::text,'default') from pg_class c where relnamespace='public'::regnamespace and relkind='S';
+select '## DEFAULT PRIVS';
+select pg_get_userbyid(defaclrole)||'|schema='||coalesce(defaclnamespace::regnamespace::text,'*')||'|type='||defaclobjtype::text||'|'||defaclacl::text from pg_default_acl;
+select '## ROLE MEMBERSHIPS (non-system)';
+select r.rolname||' member-of '||string_agg(g.rolname,',') from pg_auth_members m join pg_roles r on r.oid=m.member join pg_roles g on g.oid=m.roleid where r.rolname in ('postgres','anon','authenticated','service_role','authenticator','supabase_admin') or current_user=r.rolname group by r.rolname;
+select '## CURRENT ROLE';
+select current_user||' super='||(select rolsuper from pg_roles where rolname=current_user)||' bypassrls='||(select rolbypassrls from pg_roles where rolname=current_user);
+select '## FK ORDER (child -> parent, on delete)';
+select conrelid::regclass::text||' -> '||confrelid::regclass::text||' ON DELETE '||confdeltype::text||' ON UPDATE '||confupdtype::text from pg_constraint where contype='f' and connamespace='public'::regnamespace order by 1;
+select '## FUNCTION GRANTS (relevant)';
+select p.proname||'|'||coalesce(p.proacl::text,'default=PUBLIC') from pg_proc p where pronamespace='public'::regnamespace order by 1;
+select '## TABLE SIZES (est rows, bytes)';
+select relname||'|est_rows='||reltuples::bigint||'|bytes='||pg_total_relation_size(oid) from pg_class where relnamespace='public'::regnamespace and relkind='r' order by 1;

@@ -6,7 +6,8 @@ import { getCurrentUser } from "@/lib/auth/current-user";
 import { getLocale } from "@/lib/i18n/get-locale";
 import { getDictionary } from "@/lib/i18n/translations";
 import { formatEgp } from "@/lib/currency";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { db } from "@/lib/db";
+import { normalizeRows } from "@/lib/db/rows";
 import { formatDate } from "@/lib/format-date";
 
 type Order = {
@@ -26,15 +27,15 @@ export default async function OrdersPage() {
     redirect("/login");
   }
 
-  const { data } = supabaseAdmin
-    ? await supabaseAdmin
-        .from("orders")
-        .select("id, order_number, created_at, total_amount, payment_status, status")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-    : { data: null };
+  // Ownership: only the signed-in user's own orders.
+  const rows = await db
+    .query<Record<string, unknown>>(
+      "SELECT id, order_number, created_at, total_amount, payment_status, status FROM orders WHERE user_id = ? ORDER BY created_at DESC, id",
+      [user.id],
+    )
+    .catch(() => []);
 
-  const orders = (data ?? []) as Order[];
+  const orders = normalizeRows<Order>(rows);
 
   return (
     <div className="min-h-screen bg-[#f8f2ee] text-[#201d1b]">

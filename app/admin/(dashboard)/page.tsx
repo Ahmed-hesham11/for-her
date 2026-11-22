@@ -13,7 +13,6 @@ import { TopProductsTable } from "@/components/admin/top-products-table";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getDashboardOverview } from "@/lib/admin/data";
 import { formatEgp } from "@/lib/currency";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function AdminDashboardPage({
   searchParams,
@@ -28,17 +27,11 @@ export default async function AdminDashboardPage({
     redirect("/admin/orders");
   }
 
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase. أضف متغيرات البيئة لتحميل بيانات لوحة التحكم الحية." />;
-  }
-
   const params = await searchParams;
   const hasCustomRange = Boolean(params.from || params.to);
 
   const { kpis, revenueSummary, revenueProfitByDay, rangeTotals, range, recentOrders, orderStatusCounts, lowStockProducts, topSellingProducts, errors } =
-    await getDashboardOverview(supabase, { from: params.from, to: params.to });
+    await getDashboardOverview({ from: params.from, to: params.to });
 
   const chartTitle = hasCustomRange ? `الإيرادات والربح (${range.from} إلى ${range.to})` : "الإيرادات والربح (آخر 14 يومًا)";
 
@@ -53,7 +46,7 @@ export default async function AdminDashboardPage({
       </div>
 
       {errors.length > 0 ? (
-        <ErrorState message="تعذّر تحميل بعض بيانات لوحة التحكم — عادةً ما يعني ذلك أن أحد ترحيلات الإدارة في supabase/migrations/ لم يتم تطبيقه بعد. قد تظهر الأرقام أدناه كصفر حتى يتم حل ذلك." />
+        <ErrorState message="تعذّر تحميل بعض بيانات لوحة التحكم — عادةً ما يعني ذلك أن مخطط قاعدة البيانات غير محدّث أو أن الاتصال بها فشل (راجع سجل الخادم). قد تظهر الأرقام أدناه كصفر حتى يتم حل ذلك." />
       ) : null}
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">

@@ -1,0 +1,426 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "c:\\Users\\Ahmed\\Desktop\\for-her\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "-c",
+      "playwright.config.ts",
+      "specs/01-accounts.spec.ts"
+    ],
+    "configFile": "c:\\Users\\Ahmed\\Desktop\\for-her\\docs\\testing\\hostinger-e2e-1122\\playwright.config.ts",
+    "rootDir": "c:/Users/Ahmed/Desktop/for-her/docs/testing/hostinger-e2e-1122/specs",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "c:/Users/Ahmed/Desktop/for-her/docs/testing/hostinger-e2e-1122/results/pw-output",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "c:/Users/Ahmed/Desktop/for-her/docs/testing/hostinger-e2e-1122/specs",
+        "testIgnore": [],
+        "testMatch": [
+          "/.*\\.spec\\.ts/"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "c:\\Users\\Ahmed\\Desktop\\for-her\\docs\\testing\\hostinger-e2e-1122\\results\\pw-output",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "c:\\Users\\Ahmed\\Desktop\\for-her\\docs\\testing\\hostinger-e2e-1122\\specs",
+        "snapshotDir": "c:\\Users\\Ahmed\\Desktop\\for-her\\docs\\testing\\hostinger-e2e-1122\\specs",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 120000,
+        "use": {
+          "baseURL": "http://127.0.0.1:3211",
+          "locale": "en-US",
+          "trace": "off"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "results/report.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "01-accounts.spec.ts",
+      "file": "01-accounts.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "C01 register 4 test accounts through the UI",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "c:\\Users\\Ahmed\\Desktop\\for-her\\docs\\testing\\hostinger-e2e-1122\\specs\\01-accounts.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 39790,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-22T07:58:24.377Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "c:\\Users\\Ahmed\\Desktop\\for-her\\docs\\testing\\hostinger-e2e-1122\\specs\\01-accounts.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d48404feb28d87e1cba6-8b1d0a70e3ecb188a5d3",
+          "file": "01-accounts.spec.ts",
+          "line": 4,
+          "column": 1
+        },
+        {
+          "title": "C02 registration validation: bad phone, short password, mismatch, missing terms",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "c:\\Users\\Ahmed\\Desktop\\for-her\\docs\\testing\\hostinger-e2e-1122\\specs\\01-accounts.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12501,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-22T07:59:04.889Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "c:\\Users\\Ahmed\\Desktop\\for-her\\docs\\testing\\hostinger-e2e-1122\\specs\\01-accounts.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d48404feb28d87e1cba6-80957f5a82cf995a5154",
+          "file": "01-accounts.spec.ts",
+          "line": 15,
+          "column": 1
+        },
+        {
+          "title": "C03 duplicate registration is rejected",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "c:\\Users\\Ahmed\\Desktop\\for-her\\docs\\testing\\hostinger-e2e-1122\\specs\\01-accounts.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3133,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-22T07:59:17.445Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "c:\\Users\\Ahmed\\Desktop\\for-her\\docs\\testing\\hostinger-e2e-1122\\specs\\01-accounts.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d48404feb28d87e1cba6-ed61400d3f3117c9133e",
+          "file": "01-accounts.spec.ts",
+          "line": 41,
+          "column": 1
+        },
+        {
+          "title": "C04 invalid login attempts, then valid login and logout",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "c:\\Users\\Ahmed\\Desktop\\for-her\\docs\\testing\\hostinger-e2e-1122\\specs\\01-accounts.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19633,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-22T07:59:20.652Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "c:\\Users\\Ahmed\\Desktop\\for-her\\docs\\testing\\hostinger-e2e-1122\\specs\\01-accounts.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d48404feb28d87e1cba6-398eb728f2da4b5b3dee",
+          "file": "01-accounts.spec.ts",
+          "line": 50,
+          "column": 1
+        },
+        {
+          "title": "C05 session persistence across reload/new tab; cookie removal redirects to login",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "c:\\Users\\Ahmed\\Desktop\\for-her\\docs\\testing\\hostinger-e2e-1122\\specs\\01-accounts.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21892,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-22T07:59:40.322Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "c:\\Users\\Ahmed\\Desktop\\for-her\\docs\\testing\\hostinger-e2e-1122\\specs\\01-accounts.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d48404feb28d87e1cba6-a00ad6bb600d1861607c",
+          "file": "01-accounts.spec.ts",
+          "line": 74,
+          "column": 1
+        },
+        {
+          "title": "C06 access restrictions for anonymous and customer",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [
+                {
+                  "type": "serial",
+                  "location": {
+                    "file": "c:\\Users\\Ahmed\\Desktop\\for-her\\docs\\testing\\hostinger-e2e-1122\\specs\\01-accounts.spec.ts",
+                    "line": 0,
+                    "column": 0
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 69121,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-22T08:00:02.257Z",
+                  "annotations": [
+                    {
+                      "type": "serial",
+                      "location": {
+                        "file": "c:\\Users\\Ahmed\\Desktop\\for-her\\docs\\testing\\hostinger-e2e-1122\\specs\\01-accounts.spec.ts",
+                        "line": 0,
+                        "column": 0
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d48404feb28d87e1cba6-e5183346e31740df0534",
+          "file": "01-accounts.spec.ts",
+          "line": 92,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-22T07:58:22.586Z",
+    "duration": 169308.215,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

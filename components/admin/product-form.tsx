@@ -3,7 +3,8 @@
 import { uploadMedia } from "@/lib/admin/upload-client";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { validateProductOptions, type CategoryTreeOption, type ProductInput, type ProductOption } from "@/lib/admin/products";
+import type { CategoryTreeOption, ProductInput, ProductOption } from "@/lib/admin/products";
+import { validateProductOptions } from "@/lib/admin/product-validation";
 import { createProductAction, discardUploadsAction, updateProductAction } from "@/lib/admin/actions";
 import {
   ImageListField,
@@ -75,12 +76,14 @@ export function ProductForm({
   initialProduct,
   productId,
   currentStock,
+  supplierContext,
 }: {
   categories: CategoryTreeOption[];
   suppliers: ProductOption[];
   initialProduct?: ProductInput;
   productId?: string;
   currentStock?: number;
+  supplierContext?: { supplierId: string; supplierName: string };
 }) {
   const router = useRouter();
   const [fields, setFields] = useState<ProductInput>(initialProduct ?? DEFAULT_PRODUCT);
@@ -104,8 +107,18 @@ export function ProductForm({
   );
   // Suppliers are just linked here; an already-linked supplier keeps the
   // purchase price it had (new links start at 0 — costs are entered on purchases).
-  const [supplierIds, setSupplierIds] = useState<string[]>(() => (initialProduct?.suppliers ?? []).map((row) => row.supplier_id));
+  const [supplierIds, setSupplierIds] = useState<string[]>(() => {
+    const ids = (initialProduct?.suppliers ?? []).map((row) => row.supplier_id);
+    return supplierContext && !ids.includes(supplierContext.supplierId) ? [...ids, supplierContext.supplierId] : ids;
+  });
   const existingSupplierPrices = new Map((initialProduct?.suppliers ?? []).map((row) => [row.supplier_id, row.purchase_price]));
+  const existingSupplierSkus = new Map((initialProduct?.suppliers ?? []).map((row) => [row.supplier_id, row.supplier_sku ?? ""]));
+  const [supplierPurchasePrice, setSupplierPurchasePrice] = useState(() =>
+    initialProduct?.suppliers?.find((row) => row.supplier_id === supplierContext?.supplierId)?.purchase_price ?? 0,
+  );
+  const [supplierSku, setSupplierSku] = useState(() =>
+    initialProduct?.suppliers?.find((row) => row.supplier_id === supplierContext?.supplierId)?.supplier_sku ?? "",
+  );
   const [videoSlots, setVideoSlots] = useState<VideoSlot[]>(() =>
     (initialProduct?.videos ?? []).map((url) => ({ key: crypto.randomUUID(), url, file: null, previewUrl: null })),
   );
@@ -145,7 +158,11 @@ export function ProductForm({
     }
 
     return {
-      suppliers: supplierIds.map((id) => ({ supplier_id: id, purchase_price: existingSupplierPrices.get(id) ?? 0 })),
+      suppliers: supplierIds.map((id) => ({
+        supplier_id: id,
+        purchase_price: id === supplierContext?.supplierId ? supplierPurchasePrice : existingSupplierPrices.get(id) ?? 0,
+        supplier_sku: id === supplierContext?.supplierId ? supplierSku : existingSupplierSkus.get(id) ?? null,
+      })),
     };
   };
 
@@ -240,7 +257,7 @@ export function ProductForm({
       } else {
         const { id, error: createError } = await createProductAction(submitFields);
         if (createError || !id) throw new Error(createError ?? "تعذّر إنشاء المنتج.");
-        router.push(`/admin/products/${id}`);
+        router.push(supplierContext ? `/admin/suppliers/${supplierContext.supplierId}` : `/admin/products/${id}`);
       }
     } catch (submitError) {
       if (uploaded.length > 0) await discardUploadsAction(uploaded).catch(() => {});
@@ -314,7 +331,44 @@ export function ProductForm({
         </label>
       </div>
 
-      <ProductSuppliersField suppliers={suppliers} selectedIds={supplierIds} onChange={setSupplierIds} disabled={isSaving} />
+      {supplierContext ? (
+        <section className="space-y-4 rounded-[16px] border border-[#eadfd7] bg-white/70 p-4">
+          <div>
+            <h2 className="text-sm font-semibold text-[#2b201d]">بيانات المورد</h2>
+            <p className="mt-1 text-xs text-[#8a7c78]">سعر المورد منفصل عن سعر التكلفة الحالي للمنتج وسعر البيع للعميل.</p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-1.5 text-sm text-[#4e4442]">
+              <span className={LABEL_CLASS}>المورد</span>
+              <div className="rounded-full border border-[#e4d4cd] bg-[#f3ece6] px-4 py-3">{supplierContext.supplierName}</div>
+            </div>
+            <label className="space-y-1.5 text-sm text-[#4e4442]">
+              <span className={LABEL_CLASS}>سعر الشراء من هذا المورد (ج.م)</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={supplierPurchasePrice}
+                onChange={(event) => setSupplierPurchasePrice(Number(event.target.value))}
+                className={INPUT_CLASS}
+                required
+              />
+            </label>
+          </div>
+          <label className="block space-y-1.5 text-sm text-[#4e4442]">
+            <span className={LABEL_CLASS}>رمز المنتج لدى المورد (اختياري)</span>
+            <input
+              value={supplierSku}
+              onChange={(event) => setSupplierSku(event.target.value)}
+              maxLength={100}
+              className={INPUT_CLASS}
+            />
+          </label>
+          <ProductSuppliersField suppliers={suppliers} selectedIds={supplierIds} onChange={setSupplierIds} disabled />
+        </section>
+      ) : (
+        <ProductSuppliersField suppliers={suppliers} selectedIds={supplierIds} onChange={setSupplierIds} disabled={isSaving} />
+      )}
 
       <ImageListField
         label="صور المنتج"

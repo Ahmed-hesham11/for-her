@@ -1,7 +1,10 @@
-// In-memory stand-in for Supabase (PostgREST over HTTP) and the Meta Graph API,
-// installed as globalThis.fetch. The REAL supabase-js client and the REAL
-// lib/meta-outbox-store.ts talk to it, so query construction (filters, lease
-// conditions, table/column names) is exercised, not just the logic around it.
+// In-memory stand-in for the outbox store (`store`, same OutboxStore contract as the MariaDB store in
+// lib/meta-outbox-store.ts) and for the Meta Graph API (installed as globalThis.fetch).
+// These tests exercise the DELIVERY LOGIC (lib/meta-outbox.ts). The real SQL (claim with SKIP LOCKED, leases,
+// conditional updates, trigger) is tested against a real MariaDB in tests/meta-outbox-mariadb.test.ts.
+
+import type { OrderSnapshot, OutboxRow, OutboxStore } from "../../lib/meta-outbox";
+import type { OutboxContext } from "../../lib/meta-capi";
 
 export type FakeOutboxRow = {
   id: string; order_id: string; event_name: string; event_id: string; event_time: string; status: string; attempts: number;
@@ -42,6 +45,44 @@ export class FakeBackend {
       next_attempt_at: createdAt, lease_token: null, locked_until: null, last_attempt_at: null, sent_at: null, last_error: null, context: null, created_at: createdAt });
   }
 
+  store: OutboxStore = {
+    claim: async (limit, leaseSeconds, orderId) => {
+      const now = this.now();
+      const due = this.outbox
+        .filter((r) => (!orderId || r.order_id === orderId) &&
+          ((r.status === "pending" && Date.parse(r.next_attempt_at) <= now) || (r.status === "processing" && Date.parse(r.locked_until ?? "") < now)))
+        .slice(0, Math.max(limit, 1));
+      for (const r of due) {
+        r.status = "processing"; r.lease_token = `lease-${++this.seq}`; r.locked_until = new Date(now + leaseSeconds * 1000).toISOString();
+        r.attempts += 1; r.last_attempt_at = new Date(now).toISOString();
+      }
+      return structuredClone(due) as unknown as OutboxRow[];
+    },
+    loadOrder: async (orderId): Promise<OrderSnapshot | null> => {
+      const o = this.orders.get(orderId);
+      if (!o) return null;
+      return {
+        id: o.id as string, user_id: (o.user_id as string | null) ?? null, total_amount: Number(o.total_amount), customer_name: (o.customer_name as string | null) ?? null,
+        phone_1: (o.phone_1 as string | null) ?? null, governorate: (o.governorate as string | null) ?? null,
+        items: this.orderItems.filter((i) => i.order_id === orderId).map((i) => ({ product_id: (i.product_id as string | null) ?? null, quantity: Number(i.quantity), unit_price: Number(i.unit_price) })),
+      };
+    },
+    markSent: async (row) => this.finish(row, { status: "sent", sent_at: new Date(this.now()).toISOString(), last_error: null }),
+    markRetry: async (row, nextAttemptAt, error) => this.finish(row, { status: "pending", next_attempt_at: nextAttemptAt.toISOString(), last_error: error }),
+    markFailed: async (row, error) => this.finish(row, { status: "failed", last_error: error }),
+    saveContext: async (orderId: string, context: OutboxContext) => {
+      for (const r of this.outbox) if (r.order_id === orderId && r.event_name === "Purchase" && r.status === "pending" && r.context === null) r.context = context as unknown as Record<string, unknown>;
+    },
+  };
+
+  // Conditional on still holding the lease — same rule as the SQL store.
+  private finish(row: OutboxRow, patch: Partial<FakeOutboxRow>): boolean {
+    const target = this.outbox.find((r) => r.id === row.id && r.lease_token === row.lease_token && r.status === "processing");
+    if (!target) return false;
+    Object.assign(target, patch, { lease_token: null, locked_until: null });
+    return true;
+  }
+
   install() {
     const original = globalThis.fetch;
     globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => this.handle(String(input), init ?? {})) as typeof fetch;
@@ -59,42 +100,6 @@ export class FakeBackend {
 
     if (url.hostname === "graph.facebook.com") return this.handleMeta(rawUrl, init);
 
-    const eq = (key: string) => url.searchParams.get(key)?.replace(/^eq\./, "") ?? null;
-    const path = url.pathname.replace("/rest/v1/", "");
-
-    if (method === "GET" && path === "orders") {
-      const id = eq("id");
-      return this.json([...this.orders.values()].filter((o) => !id || o.id === id));
-    }
-    if (method === "GET" && path === "order_items") {
-      const orderId = eq("order_id");
-      return this.json(this.orderItems.filter((i) => !orderId || i.order_id === orderId));
-    }
-    if (method === "POST" && path === "rpc/claim_meta_events") {
-      const args = JSON.parse(String(init.body)) as { p_limit: number; p_lease_seconds: number; p_order_id: string | null };
-      const now = this.now();
-      const due = this.outbox
-        .filter((r) => (!args.p_order_id || r.order_id === args.p_order_id) &&
-          ((r.status === "pending" && Date.parse(r.next_attempt_at) <= now) || (r.status === "processing" && Date.parse(r.locked_until ?? "") < now)))
-        .slice(0, Math.max(args.p_limit, 1));
-      for (const r of due) {
-        r.status = "processing"; r.lease_token = `lease-${++this.seq}`; r.locked_until = new Date(now + args.p_lease_seconds * 1000).toISOString();
-        r.attempts += 1; r.last_attempt_at = new Date(now).toISOString();
-      }
-      return this.json(due);
-    }
-    if (method === "PATCH" && path === "meta_event_outbox") {
-      const patch = JSON.parse(String(init.body)) as Partial<FakeOutboxRow>;
-      const matches = this.outbox.filter((r) =>
-        (eq("id") === null || r.id === eq("id")) &&
-        (eq("lease_token") === null || r.lease_token === eq("lease_token")) &&
-        (eq("status") === null || r.status === eq("status")) &&
-        (eq("order_id") === null || r.order_id === eq("order_id")) &&
-        (eq("event_name") === null || r.event_name === eq("event_name")) &&
-        (url.searchParams.get("context") !== "is.null" || r.context === null));
-      for (const r of matches) Object.assign(r, patch);
-      return url.searchParams.has("select") ? this.json(matches.map((r) => ({ id: r.id }))) : this.json(null, 204);
-    }
     return this.json({ message: `FakeBackend: unhandled ${method} ${rawUrl}` }, 500);
   }
 

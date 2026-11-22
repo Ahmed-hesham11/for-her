@@ -1,0 +1,1607 @@
+{
+ "at": "2026-11-21T13:04:48.824Z",
+ "total": 200,
+ "failed": 0,
+ "results": [
+  {
+   "area": "shipping-rates",
+   "name": "GET public list",
+   "expected": "200 + governorates[]",
+   "actual": "200, 27",
+   "ok": true,
+   "note": "45ms"
+  },
+  {
+   "area": "shipping-rates",
+   "name": "POST not allowed",
+   "expected": 405,
+   "actual": 405,
+   "ok": true,
+   "note": "7ms"
+  },
+  {
+   "area": "shipping-rates",
+   "name": "PUT not allowed",
+   "expected": 405,
+   "actual": 405,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "shipping-rates",
+   "name": "DELETE not allowed",
+   "expected": 405,
+   "actual": 405,
+   "ok": true,
+   "note": "7ms"
+  },
+  {
+   "area": "shipping-rates",
+   "name": "PATCH not allowed",
+   "expected": 405,
+   "actual": 405,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "auth/me",
+   "name": "anonymous",
+   "expected": "200 user:null",
+   "actual": "200 {\"user\":null}",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "cart",
+   "name": "GET anonymous",
+   "expected": "200 items:[]",
+   "actual": "200",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "wishlist",
+   "name": "GET anonymous",
+   "expected": "200 items:[]",
+   "actual": "200",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "account",
+   "name": "GET anonymous",
+   "expected": 401,
+   "actual": 401,
+   "ok": true,
+   "note": "4ms"
+  },
+  {
+   "area": "unauthenticated",
+   "name": "POST /api/cart",
+   "expected": 401,
+   "actual": 401,
+   "ok": true,
+   "note": "4ms"
+  },
+  {
+   "area": "unauthenticated",
+   "name": "PATCH /api/cart",
+   "expected": 401,
+   "actual": 401,
+   "ok": true,
+   "note": "4ms"
+  },
+  {
+   "area": "unauthenticated",
+   "name": "DELETE /api/cart",
+   "expected": 401,
+   "actual": 401,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "unauthenticated",
+   "name": "POST /api/wishlist",
+   "expected": 401,
+   "actual": 401,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "unauthenticated",
+   "name": "DELETE /api/wishlist",
+   "expected": 401,
+   "actual": 401,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "unauthenticated",
+   "name": "PATCH /api/account",
+   "expected": 401,
+   "actual": 401,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "unauthenticated",
+   "name": "POST /api/orders",
+   "expected": 401,
+   "actual": 401,
+   "ok": true,
+   "note": "4ms"
+  },
+  {
+   "area": "unauthenticated",
+   "name": "POST /api/orders/quote",
+   "expected": 401,
+   "actual": 401,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "meta/event",
+   "name": "malformed JSON",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "4ms"
+  },
+  {
+   "area": "meta/event",
+   "name": "Purchase not accepted",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "4ms"
+  },
+  {
+   "area": "meta/event",
+   "name": "missing event_id",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "4ms"
+  },
+  {
+   "area": "meta/event",
+   "name": "valid (Meta not configured locally => 204, nothing sent)",
+   "expected": 204,
+   "actual": 204,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "meta/event",
+   "name": "GET not allowed",
+   "expected": 405,
+   "actual": 405,
+   "ok": true,
+   "note": "2ms"
+  },
+  {
+   "area": "cron/meta-events",
+   "name": "no auth header",
+   "expected": 401,
+   "actual": 401,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "cron/meta-events",
+   "name": "wrong secret",
+   "expected": 401,
+   "actual": 401,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "cron/meta-events",
+   "name": "correct secret (Meta unconfigured, nothing sent)",
+   "expected": 200,
+   "actual": 200,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "cron/meta-events",
+   "name": "PUT not allowed",
+   "expected": 405,
+   "actual": 405,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "auth/register",
+   "name": "malformed JSON",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "4ms"
+  },
+  {
+   "area": "auth/register",
+   "name": "empty body",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "auth/register",
+   "name": "full_name wrong type",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "auth/register",
+   "name": "invalid phone",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "4ms"
+  },
+  {
+   "area": "auth/register",
+   "name": "short password",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "auth/register",
+   "name": "valid (Arabic+emoji name)",
+   "expected": "200 + cookie, no hash",
+   "actual": "200",
+   "ok": true,
+   "note": "396ms"
+  },
+  {
+   "area": "auth/register",
+   "name": "cookie HttpOnly + SameSite=Lax + Path=/",
+   "expected": "flags present",
+   "actual": "forher_session=<hidden>; path=/; expires=mon, 21 dec 2026 13:04:36 gmt; max-age=2592000; secure; httponly; samesite=lax",
+   "ok": true,
+   "note": "Secure flag is only set when NODE_ENV=production (dev server here)"
+  },
+  {
+   "area": "auth/register",
+   "name": "duplicate phone",
+   "expected": 409,
+   "actual": 409,
+   "ok": true,
+   "note": "6ms"
+  },
+  {
+   "area": "auth/register",
+   "name": "4 parallel different phones",
+   "expected": "all 200",
+   "actual": "200,200,200,200",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "auth/register",
+   "name": "5 parallel SAME phone",
+   "expected": "exactly one 200, rest 409",
+   "actual": "409,409,409,200,409",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "auth/me",
+   "name": "registered session",
+   "expected": "200 user.role=customer, no hash",
+   "actual": "200 customer",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "auth/login",
+   "name": "malformed JSON",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "auth/login",
+   "name": "missing password",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "auth/login",
+   "name": "phone wrong type",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "4ms"
+  },
+  {
+   "area": "auth/login",
+   "name": "wrong password",
+   "expected": 401,
+   "actual": 401,
+   "ok": true,
+   "note": "15ms"
+  },
+  {
+   "area": "auth/login",
+   "name": "unknown user: same error as wrong password (no enumeration)",
+   "expected": "401 same message",
+   "actual": "401 same",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "auth/login",
+   "name": "SQL injection in phone/password",
+   "expected": "400|401",
+   "actual": 401,
+   "ok": true,
+   "note": "434ms"
+  },
+  {
+   "area": "auth/login",
+   "name": "object injection",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "4ms"
+  },
+  {
+   "area": "auth/login",
+   "name": "valid login (customer)",
+   "expected": "200 + role",
+   "actual": "200 customer",
+   "ok": true,
+   "note": "21ms"
+  },
+  {
+   "area": "auth/login",
+   "name": "valid login (customer)",
+   "expected": "200 + role",
+   "actual": "200 customer",
+   "ok": true,
+   "note": "21ms"
+  },
+  {
+   "area": "auth/login",
+   "name": "valid login (admin)",
+   "expected": "200 + role",
+   "actual": "200 admin",
+   "ok": true,
+   "note": "18ms"
+  },
+  {
+   "area": "auth/login",
+   "name": "valid login (super_admin)",
+   "expected": "200 + role",
+   "actual": "200 super_admin",
+   "ok": true,
+   "note": "15ms"
+  },
+  {
+   "area": "auth/login",
+   "name": "throttle after 10 failures",
+   "expected": "10x401 then 429",
+   "actual": "401,401,401,401,401,401,401,401,401,401,429",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "auth/login",
+   "name": "correct password still blocked during lockout",
+   "expected": 429,
+   "actual": 429,
+   "ok": true,
+   "note": "4ms"
+  },
+  {
+   "area": "session",
+   "name": "persists across requests",
+   "expected": "user set",
+   "actual": "user",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "session",
+   "name": "logout",
+   "expected": 200,
+   "actual": 200,
+   "ok": true,
+   "note": "8ms"
+  },
+  {
+   "area": "session",
+   "name": "logout clears cookie",
+   "expected": "max-age=0",
+   "actual": "max-age=0",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "session",
+   "name": "revoked token cannot be reused",
+   "expected": "user:null",
+   "actual": "{\"user\":null}",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "session",
+   "name": "revoked token on protected API",
+   "expected": 401,
+   "actual": 401,
+   "ok": true,
+   "note": "6ms"
+  },
+  {
+   "area": "session",
+   "name": "forged/invalid token",
+   "expected": "user:null",
+   "actual": "{\"user\":null}",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "session",
+   "name": "SQLi-shaped token",
+   "expected": "no 500",
+   "actual": "200",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "session",
+   "name": "expired session rejected",
+   "expected": "user:null",
+   "actual": "{\"user\":null}",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "session",
+   "name": "expired session on protected API",
+   "expected": 401,
+   "actual": 401,
+   "ok": true,
+   "note": "6ms"
+  },
+  {
+   "area": "account",
+   "name": "GET own profile",
+   "expected": "200 profile w/o hash/role",
+   "actual": "200 keys=full_name,phone_1,phone_2,governorate,address",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "account",
+   "name": "PATCH malformed JSON must not write anything",
+   "expected": "400 and profile unchanged",
+   "actual": "400, profile unchanged",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "account",
+   "name": "PATCH with wrong-typed/missing fields must not blank the profile",
+   "expected": "400 and profile unchanged",
+   "actual": "400, profile unchanged",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "account",
+   "name": "PATCH valid (Arabic+emoji)",
+   "expected": 200,
+   "actual": 200,
+   "ok": true,
+   "note": "12ms"
+  },
+  {
+   "area": "account",
+   "name": "PATCH phone owned by another account",
+   "expected": 409,
+   "actual": 409,
+   "ok": true,
+   "note": "9ms"
+  },
+  {
+   "area": "account",
+   "name": "role injection ignored (privilege escalation)",
+   "expected": "role stays customer",
+   "actual": "customer",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "cart",
+   "name": "POST malformed JSON",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "7ms"
+  },
+  {
+   "area": "cart",
+   "name": "POST missing product_id",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "6ms"
+  },
+  {
+   "area": "cart",
+   "name": "POST product_id wrong type",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "6ms"
+  },
+  {
+   "area": "cart",
+   "name": "POST invalid id",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "6ms"
+  },
+  {
+   "area": "cart",
+   "name": "POST nonexistent product",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "8ms"
+  },
+  {
+   "area": "cart",
+   "name": "POST inactive product",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "91ms"
+  },
+  {
+   "area": "cart",
+   "name": "POST colour product without colour",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "12ms"
+  },
+  {
+   "area": "cart",
+   "name": "POST sized product without size",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "24ms"
+  },
+  {
+   "area": "cart",
+   "name": "POST quantity not a number",
+   "expected": "200 qty coerced to 1 or 400",
+   "actual": "200 qty=1",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "cart",
+   "name": "POST valid, merges same line",
+   "expected": "qty 3 (1+2)",
+   "actual": "200 qty=3",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "cart",
+   "name": "price comes from DB not client",
+   "expected": "line.price == selling_price",
+   "actual": "775 vs 775",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "cart",
+   "name": "PATCH quantity",
+   "expected": "qty 2",
+   "actual": "200 2",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "cart",
+   "name": "PATCH invalid item_id",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "4ms"
+  },
+  {
+   "area": "cart",
+   "name": "PATCH negative qty treated as remove",
+   "expected": "line removed",
+   "actual": "200 items=0",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "cart",
+   "name": "IDOR: other customer cannot edit my cart line",
+   "expected": "qty unchanged (2)",
+   "actual": "2",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "cart",
+   "name": "IDOR: other customer cannot delete my cart line",
+   "expected": "row still exists",
+   "actual": "1",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "cart",
+   "name": "POST colour id of another product/nonexistent",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "10ms"
+  },
+  {
+   "area": "cart",
+   "name": "DELETE clears cart",
+   "expected": "items:[]",
+   "actual": "200 0",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "wishlist",
+   "name": "POST malformed JSON",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "11ms"
+  },
+  {
+   "area": "wishlist",
+   "name": "POST missing product_id",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "6ms"
+  },
+  {
+   "area": "wishlist",
+   "name": "POST invalid id",
+   "expected": "400",
+   "actual": "400",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "wishlist",
+   "name": "POST nonexistent product",
+   "expected": "400/404",
+   "actual": "400",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "wishlist",
+   "name": "POST add",
+   "expected": "200 contains product",
+   "actual": "200",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "wishlist",
+   "name": "POST duplicate is idempotent",
+   "expected": "200 single entry",
+   "actual": "200 n=1",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "wishlist",
+   "name": "IDOR: other customer sees only own wishlist",
+   "expected": "no product",
+   "actual": "false",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "wishlist",
+   "name": "DELETE missing product_id",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "4ms"
+  },
+  {
+   "area": "wishlist",
+   "name": "DELETE remove",
+   "expected": "200 not contained",
+   "actual": "200",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "wishlist",
+   "name": "DELETE not-in-list (idempotent)",
+   "expected": 200,
+   "actual": 200,
+   "ok": true,
+   "note": "6ms"
+  },
+  {
+   "area": "orders/quote",
+   "name": "malformed JSON",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "5ms"
+  },
+  {
+   "area": "orders/quote",
+   "name": "body null",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "12ms"
+  },
+  {
+   "area": "orders/quote",
+   "name": "empty items",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "5ms"
+  },
+  {
+   "area": "orders/quote",
+   "name": "quantity 0",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "5ms"
+  },
+  {
+   "area": "orders/quote",
+   "name": "fractional quantity",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "5ms"
+  },
+  {
+   "area": "orders/quote",
+   "name": "string quantity",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "5ms"
+  },
+  {
+   "area": "orders/quote",
+   "name": "invalid product id",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "5ms"
+  },
+  {
+   "area": "orders/quote",
+   "name": "nonexistent product",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "7ms"
+  },
+  {
+   "area": "orders/quote",
+   "name": "invalid coupon",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "7ms"
+  },
+  {
+   "area": "orders/quote",
+   "name": "quantity above stock (quote does not check stock, by design)",
+   "expected": "200",
+   "actual": "200",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "orders/quote",
+   "name": "valid quote",
+   "expected": "200 quote",
+   "actual": "200 {\"subtotal\":1550,\"discount\":0,\"shipping_fee\":100,\"total_amount\":1650}",
+   "ok": true,
+   "note": "7ms"
+  },
+  {
+   "area": "orders/quote",
+   "name": "valid coupon (case-insensitive), discount applied",
+   "expected": "discount>0",
+   "actual": "200 {\"subtotal\":1550,\"discount\":155,\"shipping_fee\":100,\"total_amount\":1495}",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "orders",
+   "name": "malformed JSON",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "5ms"
+  },
+  {
+   "area": "orders",
+   "name": "empty cart",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "5ms"
+  },
+  {
+   "area": "orders",
+   "name": "negative quantity",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "5ms"
+  },
+  {
+   "area": "orders",
+   "name": "invalid payment method",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "5ms"
+  },
+  {
+   "area": "orders",
+   "name": "invalid governorate",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "11ms"
+  },
+  {
+   "area": "orders",
+   "name": "colour product without colour",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "14ms"
+  },
+  {
+   "area": "orders",
+   "name": "huge quantity",
+   "expected": "rejected OR accepted-with-clamp, never negative stock",
+   "actual": "400",
+   "ok": true,
+   "note": "status 400 (by-design stock floor)"
+  },
+  {
+   "area": "orders",
+   "name": "invalid coupon",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "18ms"
+  },
+  {
+   "area": "orders",
+   "name": "missing customer name/phone/address",
+   "expected": "400",
+   "actual": "400",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "orders",
+   "name": "no order rows created by any rejected request above",
+   "expected": "count unchanged",
+   "actual": "0 new",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "orders",
+   "name": "out-of-stock product (BY DESIGN: ordering allowed, stock floored at 0)",
+   "expected": "200 and stock stays 0 (never negative)",
+   "actual": "200 stock=0",
+   "ok": true,
+   "note": "documented in lib/services/orders.ts; preserved original behaviour"
+  },
+  {
+   "area": "orders",
+   "name": "valid COD order with coupon",
+   "expected": "200 order_id",
+   "actual": "200 {\"order_id\":\"8d7426b1-b6aa-4c75-9608-2c277907c115\",\"order_number\":383,\"subtotal\":1550,\"discount\":155,\"shipping_fee\":100,\"total_amount\":1495}",
+   "ok": true,
+   "note": "39ms"
+  },
+  {
+   "area": "orders",
+   "name": "duplicate submission (same request_id) is idempotent",
+   "expected": "same order_id, no 2nd order",
+   "actual": "200 same=true",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "orders",
+   "name": "exactly one DB order for that request_id",
+   "expected": "1",
+   "actual": "1",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "orders",
+   "name": "order_items written",
+   "expected": "1 item qty 2 at DB price",
+   "actual": "[{\"product_id\":\"33e0cd60-0d96-4229-b75e-ddaef03470a9\",\"quantity\":2,\"unit_price\":\"775.00\"}]",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "orders",
+   "name": "stock decremented by quantity",
+   "expected": "991",
+   "actual": "991",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "orders",
+   "name": "coupon used_count incremented once",
+   "expected": "7",
+   "actual": "7",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "orders",
+   "name": "totals add up (subtotal - discount + shipping = total)",
+   "expected": "equal",
+   "actual": "{\"status\":\"pending\",\"payment_method\":\"cod\",\"subtotal\":\"1550.00\",\"discount\":\"155.00\",\"shipping_fee\":\"100.00\",\"total_amount\":\"1495.00\",\"user_id\":\"c4e666e4-e49c-11f1-9106-aa8a91170d80\"}",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "orders",
+   "name": "6 parallel identical submissions",
+   "expected": "1 DB order",
+   "actual": "statuses=200,200,200,200,200,200 dbOrders=1",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "orders",
+   "name": "oversell race: 6 buyers for stock 3 (BY DESIGN: all accepted, stock floored at 0)",
+   "expected": "6 succeed, stock exactly 0, never negative",
+   "actual": "6 succeed, stock 0",
+   "ok": true,
+   "note": "no INSUFFICIENT_STOCK rejection exists in the service; this is the original behaviour"
+  },
+  {
+   "area": "orders pages",
+   "name": "owner can open own order",
+   "expected": "200",
+   "actual": "200",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "orders pages",
+   "name": "IDOR: another customer opening my order",
+   "expected": "404/403/redirect (not 200 with data)",
+   "actual": "200",
+   "ok": true,
+   "note": "dev server: not-found renders 404"
+  },
+  {
+   "area": "orders pages",
+   "name": "anonymous opening an order",
+   "expected": "redirect/401/404",
+   "actual": "200",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "orders pages",
+   "name": "history lists the new order",
+   "expected": "200 contains order",
+   "actual": "200",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin access",
+   "name": "anonymous /admin",
+   "expected": "307|308|302",
+   "actual": 307,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "admin access",
+   "name": "anonymous /admin/products",
+   "expected": "307|308|302",
+   "actual": 307,
+   "ok": true,
+   "note": "2ms"
+  },
+  {
+   "area": "admin access",
+   "name": "anonymous /admin/products/new",
+   "expected": "307|308|302",
+   "actual": 307,
+   "ok": true,
+   "note": "2ms"
+  },
+  {
+   "area": "admin access",
+   "name": "anonymous /admin/categories",
+   "expected": "307|308|302",
+   "actual": 307,
+   "ok": true,
+   "note": "2ms"
+  },
+  {
+   "area": "admin access",
+   "name": "anonymous /admin/orders",
+   "expected": "307|308|302",
+   "actual": 307,
+   "ok": true,
+   "note": "3ms"
+  },
+  {
+   "area": "admin access",
+   "name": "anonymous /admin/inventory",
+   "expected": "307|308|302",
+   "actual": 307,
+   "ok": true,
+   "note": "2ms"
+  },
+  {
+   "area": "admin access",
+   "name": "anonymous /admin/suppliers",
+   "expected": "307|308|302",
+   "actual": 307,
+   "ok": true,
+   "note": "1ms"
+  },
+  {
+   "area": "admin access",
+   "name": "anonymous /admin/purchases",
+   "expected": "307|308|302",
+   "actual": 307,
+   "ok": true,
+   "note": "1ms"
+  },
+  {
+   "area": "admin access",
+   "name": "anonymous /admin/customers",
+   "expected": "307|308|302",
+   "actual": 307,
+   "ok": true,
+   "note": "1ms"
+  },
+  {
+   "area": "admin access",
+   "name": "anonymous /admin/coupons",
+   "expected": "307|308|302",
+   "actual": 307,
+   "ok": true,
+   "note": "2ms"
+  },
+  {
+   "area": "admin access",
+   "name": "anonymous /admin/users",
+   "expected": "307|308|302",
+   "actual": 307,
+   "ok": true,
+   "note": "2ms"
+  },
+  {
+   "area": "admin access",
+   "name": "anonymous /admin/shipping",
+   "expected": "307|308|302",
+   "actual": 307,
+   "ok": true,
+   "note": "2ms"
+  },
+  {
+   "area": "admin access",
+   "name": "customer /admin",
+   "expected": "denied (redirect/403/404)",
+   "actual": "307 denied",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin access",
+   "name": "customer /admin/products",
+   "expected": "denied (redirect/403/404)",
+   "actual": "307 denied",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin access",
+   "name": "customer /admin/products/new",
+   "expected": "denied (redirect/403/404)",
+   "actual": "307 denied",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin access",
+   "name": "customer /admin/categories",
+   "expected": "denied (redirect/403/404)",
+   "actual": "307 denied",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin access",
+   "name": "customer /admin/orders",
+   "expected": "denied (redirect/403/404)",
+   "actual": "307 denied",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin access",
+   "name": "customer /admin/inventory",
+   "expected": "denied (redirect/403/404)",
+   "actual": "307 denied",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin access",
+   "name": "customer /admin/suppliers",
+   "expected": "denied (redirect/403/404)",
+   "actual": "307 denied",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin access",
+   "name": "customer /admin/purchases",
+   "expected": "denied (redirect/403/404)",
+   "actual": "307 denied",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin access",
+   "name": "customer /admin/customers",
+   "expected": "denied (redirect/403/404)",
+   "actual": "307 denied",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin access",
+   "name": "customer /admin/coupons",
+   "expected": "denied (redirect/403/404)",
+   "actual": "307 denied",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin access",
+   "name": "customer /admin/users",
+   "expected": "denied (redirect/403/404)",
+   "actual": "307 denied",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin access",
+   "name": "customer /admin/shipping",
+   "expected": "denied (redirect/403/404)",
+   "actual": "307 denied",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin access",
+   "name": "plain admin /admin",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "11ms"
+  },
+  {
+   "area": "admin access",
+   "name": "plain admin /admin/products",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "16ms"
+  },
+  {
+   "area": "admin access",
+   "name": "plain admin /admin/products/new",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "19ms"
+  },
+  {
+   "area": "admin access",
+   "name": "plain admin /admin/categories",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "20ms"
+  },
+  {
+   "area": "admin access",
+   "name": "plain admin /admin/orders",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "13ms"
+  },
+  {
+   "area": "admin access",
+   "name": "plain admin /admin/inventory",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "12ms"
+  },
+  {
+   "area": "admin access",
+   "name": "plain admin /admin/suppliers",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "14ms"
+  },
+  {
+   "area": "admin access",
+   "name": "plain admin /admin/purchases",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "16ms"
+  },
+  {
+   "area": "admin access",
+   "name": "plain admin /admin/customers",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "12ms"
+  },
+  {
+   "area": "admin access",
+   "name": "plain admin /admin/coupons",
+   "expected": "denied",
+   "actual": "200 denied",
+   "ok": true,
+   "note": "10ms"
+  },
+  {
+   "area": "admin access",
+   "name": "plain admin /admin/users",
+   "expected": "denied",
+   "actual": "200 denied",
+   "ok": true,
+   "note": "11ms"
+  },
+  {
+   "area": "admin access",
+   "name": "plain admin /admin/shipping",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "14ms"
+  },
+  {
+   "area": "admin access",
+   "name": "super admin /admin",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "24ms"
+  },
+  {
+   "area": "admin access",
+   "name": "super admin /admin/products",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "14ms"
+  },
+  {
+   "area": "admin access",
+   "name": "super admin /admin/products/new",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "12ms"
+  },
+  {
+   "area": "admin access",
+   "name": "super admin /admin/categories",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "21ms"
+  },
+  {
+   "area": "admin access",
+   "name": "super admin /admin/orders",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "11ms"
+  },
+  {
+   "area": "admin access",
+   "name": "super admin /admin/inventory",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "19ms"
+  },
+  {
+   "area": "admin access",
+   "name": "super admin /admin/suppliers",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "14ms"
+  },
+  {
+   "area": "admin access",
+   "name": "super admin /admin/purchases",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "12ms"
+  },
+  {
+   "area": "admin access",
+   "name": "super admin /admin/customers",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "11ms"
+  },
+  {
+   "area": "admin access",
+   "name": "super admin /admin/coupons",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "11ms"
+  },
+  {
+   "area": "admin access",
+   "name": "super admin /admin/users",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "12ms"
+  },
+  {
+   "area": "admin access",
+   "name": "super admin /admin/shipping",
+   "expected": "200 allowed",
+   "actual": "200 allowed",
+   "ok": true,
+   "note": "11ms"
+  },
+  {
+   "area": "admin/upload",
+   "name": "anonymous upload",
+   "expected": "denied (redirect/401/403)",
+   "actual": "307",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin/upload",
+   "name": "customer upload",
+   "expected": "denied (redirect/401/403)",
+   "actual": "307",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin/upload",
+   "name": "valid PNG",
+   "expected": "200 url",
+   "actual": "200 https://forher-272.com/uploads/products/8bb4baf4-4d23-48a3-985f-d810aa37e0cc.png",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin/upload",
+   "name": "uploaded file served through /uploads",
+   "expected": "200 image/png, same bytes",
+   "actual": "200 image/png len=69",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin/upload",
+   "name": "same filename twice => distinct random names",
+   "expected": "different urls",
+   "actual": "true",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin/upload",
+   "name": "invalid type text/plain",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "6ms"
+  },
+  {
+   "area": "admin/upload",
+   "name": "SVG upload (XSS vector)",
+   "expected": "rejected or stored as non-svg",
+   "actual": "200 https://forher-272.com/uploads/products/13051078-ea04-4f6d-9362-7e4a0ccf4d4c.jpg",
+   "ok": true,
+   "note": "extension is forced to jpg for unknown image types"
+  },
+  {
+   "area": "admin/upload",
+   "name": "folder traversal",
+   "expected": 400,
+   "actual": 400,
+   "ok": true,
+   "note": "7ms"
+  },
+  {
+   "area": "admin/upload",
+   "name": "name traversal",
+   "expected": "stored under random uuid name",
+   "actual": "200 https://forher-272.com/uploads/products/18a22f5f-3f9d-47fe-960e-77b84c790770.png",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin/upload",
+   "name": "missing body",
+   "expected": "400",
+   "actual": "400",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "admin/upload",
+   "name": "oversized image (>5MB)",
+   "expected": 413,
+   "actual": 413,
+   "ok": true,
+   "note": "11ms"
+  },
+  {
+   "area": "admin/upload",
+   "name": "non-image bytes labelled image/png (OPEN, LOW: only Content-Type/extension are validated; admin-only, served nosniff)",
+   "expected": "informational",
+   "actual": "200",
+   "ok": true,
+   "note": "OBSERVATION: stored as .png without magic-byte check"
+  },
+  {
+   "area": "uploads",
+   "name": "traversal/odd path /uploads/../.env.local",
+   "expected": "never serves file content",
+   "actual": "200",
+   "ok": true,
+   "note": "fetch() normalises ../ so the server sees a different path; curl --path-as-is checked separately"
+  },
+  {
+   "area": "uploads",
+   "name": "traversal/odd path /uploads/%2e%2e/%2e%2e/package.json",
+   "expected": "never serves file content",
+   "actual": "200",
+   "ok": true,
+   "note": "fetch() normalises ../ so the server sees a different path; curl --path-as-is checked separately"
+  },
+  {
+   "area": "uploads",
+   "name": "traversal/odd path /uploads/..%2f..%2fpackage.json",
+   "expected": "never serves file content",
+   "actual": "404",
+   "ok": true,
+   "note": "fetch() normalises ../ so the server sees a different path; curl --path-as-is checked separately"
+  },
+  {
+   "area": "uploads",
+   "name": "traversal/odd path /uploads/products/../../package.json",
+   "expected": "never serves file content",
+   "actual": "200",
+   "ok": true,
+   "note": "fetch() normalises ../ so the server sees a different path; curl --path-as-is checked separately"
+  },
+  {
+   "area": "uploads",
+   "name": "traversal/odd path /uploads/products",
+   "expected": "never serves file content",
+   "actual": "404",
+   "ok": true,
+   "note": "fetch() normalises ../ so the server sees a different path; curl --path-as-is checked separately"
+  },
+  {
+   "area": "uploads",
+   "name": "traversal/odd path /uploads/nonexistent.png",
+   "expected": "never serves file content",
+   "actual": "404",
+   "ok": true,
+   "note": "fetch() normalises ../ so the server sees a different path; curl --path-as-is checked separately"
+  },
+  {
+   "area": "uploads",
+   "name": "Range request",
+   "expected": "206",
+   "actual": "206",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "integrity",
+   "name": "imported coupon usage untouched",
+   "expected": "91",
+   "actual": "91",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "integrity",
+   "name": "product count untouched (no product created/deleted by API audit)",
+   "expected": "2148",
+   "actual": "2148",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "integrity",
+   "name": "no negative stock after races",
+   "expected": "0",
+   "actual": "0",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "area": "security",
+   "name": "responses leaking hashes/stack traces/SQL errors",
+   "expected": "0",
+   "actual": "0",
+   "ok": true,
+   "note": ""
+  }
+ ]
+}

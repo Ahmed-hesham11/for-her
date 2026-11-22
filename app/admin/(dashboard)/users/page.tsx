@@ -5,7 +5,6 @@ import { UserFilters } from "@/components/admin/user-filters";
 import { UsersTable } from "@/components/admin/users-table";
 import { requireSuperAdmin } from "@/lib/admin/auth";
 import { getAdminUsers } from "@/lib/admin/users";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function AdminUsersPage({
   searchParams,
@@ -14,14 +13,8 @@ export default async function AdminUsersPage({
 }) {
   const { profile } = await requireSuperAdmin();
   const params = await searchParams;
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
   const page = Math.max(1, Number(params.page) || 1);
-  const result = await getAdminUsers(supabase, { search: params.search, role: params.role, page, pageSize: 20 });
+  const result = await getAdminUsers({ search: params.search, role: params.role, page, pageSize: 20 });
 
   return (
     <div className="space-y-6">

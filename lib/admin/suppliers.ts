@@ -1,4 +1,5 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { db } from "@/lib/db";
+import { likeTerm, newId, normalizeRow, normalizeRows } from "@/lib/db/rows";
 import { sanitizeForPostgrest } from "@/lib/search";
 
 export type AdminSupplier = {
@@ -21,54 +22,48 @@ export type SupplierInput = {
   is_active: boolean;
 };
 
-export async function getAdminSuppliers(supabase: SupabaseClient, search?: string): Promise<{ suppliers: AdminSupplier[]; error: string | null }> {
-  let query = supabase.from("suppliers").select("id, name, phone, email, address, notes, is_active, created_at").order("name", { ascending: true });
+const SUPPLIER_FIELDS = "id, name, phone, email, address, notes, is_active, created_at";
 
-  if (search?.trim()) {
-    query = query.ilike("name", `%${sanitizeForPostgrest(search)}%`);
+export async function getAdminSuppliers(search?: string): Promise<{ suppliers: AdminSupplier[]; error: string | null }> {
+  try {
+    const term = search?.trim() ? sanitizeForPostgrest(search) : "";
+    const rows = term
+      ? await db.query<Record<string, unknown>>(`SELECT ${SUPPLIER_FIELDS} FROM suppliers WHERE name LIKE ? ORDER BY name ASC`, [likeTerm(term)])
+      : await db.query<Record<string, unknown>>(`SELECT ${SUPPLIER_FIELDS} FROM suppliers ORDER BY name ASC`);
+    return { suppliers: normalizeRows<AdminSupplier>(rows), error: null };
+  } catch (error) {
+    return { suppliers: [], error: error instanceof Error ? error.message : "DB_ERROR" };
   }
-
-  const { data, error } = await query;
-  if (error) return { suppliers: [], error: error.message };
-  return { suppliers: (data ?? []) as AdminSupplier[], error: null };
 }
 
-export async function getAdminSupplierById(supabase: SupabaseClient, id: string): Promise<AdminSupplier | null> {
-  const { data, error } = await supabase.from("suppliers").select("id, name, phone, email, address, notes, is_active, created_at").eq("id", id).maybeSingle();
-  if (error || !data) return null;
-  return data as AdminSupplier;
+export async function getAdminSupplierById(id: string): Promise<AdminSupplier | null> {
+  try {
+    const row = await db.queryOne<Record<string, unknown>>(`SELECT ${SUPPLIER_FIELDS} FROM suppliers WHERE id = ?`, [id]);
+    return row ? normalizeRow<AdminSupplier>(row) : null;
+  } catch {
+    return null;
+  }
 }
 
-export async function createSupplier(supabase: SupabaseClient, input: SupplierInput): Promise<{ id: string | null; error: string | null }> {
-  const { data, error } = await supabase
-    .from("suppliers")
-    .insert({
-      name: input.name,
-      phone: input.phone || null,
-      email: input.email || null,
-      address: input.address || null,
-      notes: input.notes || null,
-      is_active: input.is_active,
-    })
-    .select("id")
-    .single();
-
-  if (error) return { id: null, error: error.message };
-  return { id: data.id as string, error: null };
+export async function createSupplier(input: SupplierInput): Promise<{ id: string | null; error: string | null }> {
+  try {
+    const id = newId();
+    await db.execute(
+      "INSERT INTO suppliers (id, name, phone, email, address, notes, is_active) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      [id, input.name, input.phone || null, input.email || null, input.address || null, input.notes || null, input.is_active ? 1 : 0]);
+    return { id, error: null };
+  } catch (error) {
+    return { id: null, error: error instanceof Error ? error.message : "DB_ERROR" };
+  }
 }
 
-export async function updateSupplier(supabase: SupabaseClient, id: string, input: SupplierInput): Promise<{ error: string | null }> {
-  const { error } = await supabase
-    .from("suppliers")
-    .update({
-      name: input.name,
-      phone: input.phone || null,
-      email: input.email || null,
-      address: input.address || null,
-      notes: input.notes || null,
-      is_active: input.is_active,
-    })
-    .eq("id", id);
-
-  return { error: error?.message ?? null };
+export async function updateSupplier(id: string, input: SupplierInput): Promise<{ error: string | null }> {
+  try {
+    await db.execute(
+      "UPDATE suppliers SET name = ?, phone = ?, email = ?, address = ?, notes = ?, is_active = ? WHERE id = ?",
+      [input.name, input.phone || null, input.email || null, input.address || null, input.notes || null, input.is_active ? 1 : 0, id]);
+    return { error: null };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "DB_ERROR" };
+  }
 }

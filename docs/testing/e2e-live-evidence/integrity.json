@@ -1,0 +1,809 @@
+{
+ "negativeStock": "0",
+ "fkChecked": 26,
+ "fkOrphans": [],
+ "dupPhones": "0",
+ "dupOrderNumbers": "0",
+ "dupRequestIds": "0",
+ "testOrders": 81,
+ "orderMathMismatch": [],
+ "allOrderMathMismatch": "0",
+ "inventory": {
+  "profiles": [
+   {
+    "id": "8c2c7447-e9fc-4000-8290-56ecf90b7d9e",
+    "full_name": "E2E_MIGRATION_2026_a7k3 Customer B",
+    "phone_1": "01099900002",
+    "role": "customer"
+   },
+   {
+    "id": "f736d56a-8902-4430-b9d2-952391f0895d",
+    "full_name": "E2E_MIGRATION_2026_a7k3 Race",
+    "phone_1": "01099900031",
+    "role": "customer"
+   },
+   {
+    "id": "d944e65b-94ee-44cd-a179-bc629079f7d2",
+    "full_name": "E2E_MIGRATION_2026_a7k3 SuperAdmin",
+    "phone_1": "01099900004",
+    "role": "super_admin"
+   },
+   {
+    "id": "c11315eb-28e4-4038-a599-bcefb0100ea5",
+    "full_name": "E2E_MIGRATION_2026_a7k3 Customer A",
+    "phone_1": "01099900001",
+    "role": "customer"
+   },
+   {
+    "id": "84716351-0d80-4690-b8b4-bf3bafc19113",
+    "full_name": "E2E_MIGRATION_2026_a7k3 Admin",
+    "phone_1": "01099900003",
+    "role": "admin"
+   }
+  ],
+  "categories": [
+   {
+    "id": "7edb891c-5f5d-4d5a-8546-dccee0039618",
+    "name": "E2E_MIGRATION_2026_a7k3 Cat edited",
+    "parent_id": null
+   },
+   {
+    "id": "3fb10b52-2f42-4640-b300-30f49cb093e0",
+    "name": "E2E_MIGRATION_2026_a7k3 Sub",
+    "parent_id": "7edb891c-5f5d-4d5a-8546-dccee0039618"
+   }
+  ],
+  "suppliers": [
+   {
+    "id": "d02d64ab-ef6d-4834-afb9-d0c01046679e",
+    "name": "E2E_MIGRATION_2026_a7k3 Supplier"
+   }
+  ],
+  "products": [
+   {
+    "id": "510d0b31-1273-46d5-9e90-20f68c7e307b",
+    "name": "E2E_MIGRATION_2026_a7k3 Supplier Product",
+    "stock_quantity": 0,
+    "is_active": 1
+   },
+   {
+    "id": "0f61d4a6-0ec7-4308-9382-83d59cca6e51",
+    "name": "E2E_MIGRATION_2026_a7k3 Dress",
+    "stock_quantity": 7,
+    "is_active": 1
+   }
+  ],
+  "coupons": [
+   {
+    "id": "4dce4e35-d359-4d2e-bf53-844a139007db",
+    "code": "E2EA7K3OLD",
+    "used_count": 0
+   },
+   {
+    "id": "20f71c5a-d0b3-4f67-8a99-5fca6c7c6305",
+    "code": "E2EA7K3P10",
+    "used_count": 2
+   },
+   {
+    "id": "2f5e07ee-e4c1-11f1-9106-aa8a91170d80",
+    "code": "E2EA7K3RACE",
+    "used_count": 3
+   }
+  ],
+  "purchases": [
+   {
+    "id": "3c34d334-3891-466f-8c5c-5cc3d17543a9",
+    "purchase_number": "3",
+    "total_amount": "557.50"
+   }
+  ],
+  "productColors": "3",
+  "productSizes": "6",
+  "supplierProducts": "1",
+  "orders": [
+   {
+    "order_number": "324",
+    "status": "pending",
+    "customer_name": "x",
+    "address": "a",
+    "total_amount": "245.00"
+   },
+   {
+    "order_number": "325",
+    "status": "pending",
+    "customer_name": "x",
+    "address": "a",
+    "total_amount": "245.00"
+   },
+   {
+    "order_number": "326",
+    "status": "cancelled",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Customer A",
+    "address": "E2E_MIGRATION_2026_a7k3 address 1",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "327",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Customer A",
+    "address": "E2E_MIGRATION_2026_a7k3 dup-address",
+    "total_amount": "175.00"
+   },
+   {
+    "order_number": "328",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Customer A",
+    "address": "E2E_MIGRATION_2026_a7k3 dbl-click",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "329",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Customer B",
+    "address": "E2E_MIGRATION_2026_a7k3 oversell",
+    "total_amount": "3115.50"
+   },
+   {
+    "order_number": "330",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Customer A",
+    "address": "E2E_MIGRATION_2026_a7k3 coupon-order",
+    "total_amount": "332.95"
+   },
+   {
+    "order_number": "331",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Customer A",
+    "address": "E2E_MIGRATION_2026_a7k3 coupon-use2",
+    "total_amount": "332.95"
+   },
+   {
+    "order_number": "332",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-0",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "333",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-2",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "334",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-4",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "335",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-6",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "336",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-8",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "337",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-12",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "338",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-10",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "339",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-14",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "340",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-16",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "341",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-18",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "342",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-0",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "343",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-1",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "344",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-2",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "345",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-7",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "346",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-6",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "347",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-3",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "348",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-4",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "349",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-5",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "350",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-8",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "351",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-9",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "352",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-10",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "353",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-11",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "354",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-12",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "355",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-13",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "356",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-14",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "357",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-15",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "358",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-16",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "359",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-17",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "360",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-18",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "361",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-19",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "362",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-1",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "363",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-0",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "364",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-5",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "365",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-2",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "366",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-3",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "367",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-6",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "368",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-7",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "369",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-4",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "370",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-9",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "371",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-8",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "372",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-11",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "373",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-10",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "374",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-13",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "375",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-12",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "376",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-15",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "377",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-14",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "378",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-17",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "379",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-16",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "380",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-19",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "381",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent-18",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "382",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-1",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "383",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-0",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "384",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-3",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "385",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-2",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "386",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-5",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "387",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-4",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "388",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-7",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "389",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-6",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "390",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-9",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "391",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-8",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "392",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-11",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "393",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-10",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "394",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-13",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "395",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-12",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "396",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-15",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "397",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-14",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "398",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-17",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "399",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-16",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "400",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-19",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "401",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Concurrent",
+    "address": "E2E_MIGRATION_2026_a7k3 concurrent2-18",
+    "total_amount": "360.50"
+   },
+   {
+    "order_number": "402",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Race",
+    "address": "E2E_MIGRATION_2026_a7k3 couponrace-2",
+    "total_amount": "355.50"
+   },
+   {
+    "order_number": "403",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Race",
+    "address": "E2E_MIGRATION_2026_a7k3 couponrace-1",
+    "total_amount": "355.50"
+   },
+   {
+    "order_number": "404",
+    "status": "pending",
+    "customer_name": "E2E_MIGRATION_2026_a7k3 Race",
+    "address": "E2E_MIGRATION_2026_a7k3 couponrace-0",
+    "total_amount": "355.50"
+   }
+  ],
+  "orderItems": "81",
+  "outbox": [
+   {
+    "status": "pending",
+    "n": "81"
+   }
+  ]
+ },
+ "diff": {
+  "purchase_items": {
+   "before": 0,
+   "after": 1,
+   "added": 1,
+   "removed": 0,
+   "changed": 0
+  },
+  "meta_event_outbox": {
+   "before": 285,
+   "after": 366,
+   "added": 81,
+   "removed": 0,
+   "changed": 0
+  },
+  "product_sizes": {
+   "before": 98,
+   "after": 104,
+   "added": 6,
+   "removed": 0,
+   "changed": 0
+  },
+  "admin_audit_log": {
+   "before": 18562,
+   "after": 18599,
+   "added": 37,
+   "removed": 0,
+   "changed": 0
+  },
+  "order_items": {
+   "before": 446,
+   "after": 527,
+   "added": 81,
+   "removed": 0,
+   "changed": 0
+  },
+  "product_colors": {
+   "before": 3456,
+   "after": 3459,
+   "added": 3,
+   "removed": 0,
+   "changed": 0
+  },
+  "purchases": {
+   "before": 0,
+   "after": 1,
+   "added": 1,
+   "removed": 0,
+   "changed": 0
+  },
+  "carts": {
+   "before": 745,
+   "after": 749,
+   "added": 4,
+   "removed": 0,
+   "changed": 0
+  },
+  "coupons": {
+   "before": 4,
+   "after": 7,
+   "added": 3,
+   "removed": 0,
+   "changed": 0
+  },
+  "wishlists": {
+   "before": 241,
+   "after": 243,
+   "added": 2,
+   "removed": 0,
+   "changed": 0
+  },
+  "suppliers": {
+   "before": 87,
+   "after": 88,
+   "added": 1,
+   "removed": 0,
+   "changed": 0
+  },
+  "sessions": {
+   "before": 805,
+   "after": 889,
+   "added": 84,
+   "removed": 0,
+   "changed": 0
+  },
+  "profiles": {
+   "before": 746,
+   "after": 751,
+   "added": 5,
+   "removed": 0,
+   "changed": 0
+  },
+  "cart_items": {
+   "before": 880,
+   "after": 881,
+   "added": 1,
+   "removed": 0,
+   "changed": 0
+  },
+  "supplier_products": {
+   "before": 2410,
+   "after": 2411,
+   "added": 1,
+   "removed": 0,
+   "changed": 0
+  },
+  "products": {
+   "before": 2148,
+   "after": 2150,
+   "added": 2,
+   "removed": 0,
+   "changed": 0
+  },
+  "categories": {
+   "before": 72,
+   "after": 74,
+   "added": 2,
+   "removed": 0,
+   "changed": 0
+  },
+  "orders": {
+   "before": 286,
+   "after": 367,
+   "added": 81,
+   "removed": 0,
+   "changed": 0
+  }
+ },
+ "changedRows": {}
+}

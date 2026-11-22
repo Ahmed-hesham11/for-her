@@ -9,19 +9,11 @@ import { getLocale } from "@/lib/i18n/get-locale";
 import { getDictionary } from "@/lib/i18n/translations";
 import { SOCIAL_LINKS } from "@/lib/social-links";
 import { getCategories, getProducts } from "@/lib/storefront-data-server";
-import { productMatchesNames, resolveCategoryProductNames } from "@/lib/storefront-data";
+import { categoryRouteProducts, productMatchesNames, resolveCategoryProductNames } from "@/lib/storefront-data";
+import { collectionRouteTypes } from "@/lib/collection-routes";
 import { decodeParam } from "@/lib/search";
 
-const routeTypes: Record<string, "category" | "collection" | "info"> = {
-  jewelry: "category",
-  accessories: "category",
-  bags: "category",
-  "new-arrivals": "collection",
-  "best-sellers": "collection",
-  offers: "collection",
-  sale: "collection",
-  "contact-us": "info",
-};
+const routeTypes = collectionRouteTypes;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const t = getDictionary(await getLocale());
@@ -121,7 +113,7 @@ export default async function DynamicCollectionPage({
 
   const baseCollectionProducts = (() => {
     if (routeType === "category" && categoryMatch) {
-      return products.filter((product) => product.category.toLowerCase() === categoryMatch.name.toLowerCase());
+      return categoryRouteProducts(products, categories, categoryMatch);
     }
 
     if (normalized === "new-arrivals") {

@@ -1,11 +1,10 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { DashboardSection } from "@/components/admin/dashboard-section";
-import { EmptyState, ErrorState } from "@/components/admin/empty-state";
+import { EmptyState } from "@/components/admin/empty-state";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { getAdminCustomerDetail, getCustomerOrders } from "@/lib/admin/customers";
 import { formatEgp } from "@/lib/currency";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 import { formatDate } from "@/lib/format-date";
 
 export default async function AdminCustomerDetailPage({
@@ -14,18 +13,12 @@ export default async function AdminCustomerDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
-  const customer = await getAdminCustomerDetail(supabase, id);
+  const customer = await getAdminCustomerDetail(id);
   if (!customer) {
     notFound();
   }
 
-  const orders = await getCustomerOrders(supabase, id);
+  const orders = await getCustomerOrders(id);
 
   return (
     <div className="space-y-6">

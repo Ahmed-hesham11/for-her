@@ -63,7 +63,7 @@ export function ProductDetailClient({
   const discountPercent = isOnOffer ? Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100) : 0;
   // Matches the admin dashboard's low-stock threshold (lib/admin/products.ts)
   // — kept as a separate constant here to avoid pulling the admin module
-  // (and its Supabase dependency) into the storefront client bundle.
+  // (and its database dependency) into the storefront client bundle.
   const isLowStock = product.stock > 0 && product.stock <= 5;
 
   useEffect(() => {

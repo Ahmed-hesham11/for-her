@@ -15,26 +15,33 @@ import { trackAddToCart, trackInitiateCheckout, trackPurchase, trackViewContent 
 
 // Requirement-tagged suite. Tags [R1]..[R16] map to the numbered checklist in
 // tests/report-reporter.mjs, which turns the results into test-report.md.
-// Supabase and Meta are mocked at the HTTP level (tests/helpers/fake-backend.ts).
+// The outbox store and the Meta HTTP API are faked in memory (tests/helpers/fake-backend.ts); the real MariaDB store is
+// covered by tests/meta-outbox-mariadb.test.ts.
 
 const ROOT = join(__dirname, "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 const TOKEN = "TESTTOKEN_do_not_leak_123456";
 
-process.env.NEXT_PUBLIC_SUPABASE_URL = "http://fake.supabase.test";
-process.env.SUPABASE_SERVICE_ROLE_KEY = "fake-service-role-key-0000";
 process.env.META_CAPI_ACCESS_TOKEN = TOKEN;
 delete process.env.META_CAPI_TEST_EVENT_CODE;
 
 let backend: FakeBackend;
 let restoreFetch: () => void;
-let store: typeof import("../lib/meta-outbox-store");
+import { processOutbox } from "../lib/meta-outbox";
+import { isMetaConfigured, sendMetaEvent } from "../lib/meta-capi";
+import { absoluteUrl } from "../lib/site";
+// Same wiring as lib/meta-outbox-store.runMetaOutbox, but over the in-memory store.
+const store = {
+  runMetaOutbox: async (options: { limit?: number; orderId?: string } = {}) => {
+    if (!isMetaConfigured()) return { skipped: "META_NOT_CONFIGURED" };
+    return processOutbox({ store: backend.store, send: sendMetaEvent, fallbackSourceUrl: absoluteUrl("/checkout"), ...options });
+  },
+};
 const quiet = () => { const e = console.error, w = console.warn; console.error = () => {}; console.warn = () => {}; return () => { console.error = e; console.warn = w; }; };
 
 before(async () => {
   backend = new FakeBackend();
   restoreFetch = backend.install();
-  store = await import("../lib/meta-outbox-store"); // real supabase-js client + real store, fake HTTP
 });
 after(() => restoreFetch());
 beforeEach(() => {
@@ -286,10 +293,13 @@ describe("[CURRENCY] Purchase value and currency are identical in browser and se
 describe("[R8] Purchase uses the saved order_items", () => {
   test("[R8] content_ids, num_items and value come from the database rows", async () => {
     const orderId = backend.createOrder({ total: 540, items: twoItems });
+    const loaded: string[] = []; const original = backend.store.loadOrder;
+    backend.store.loadOrder = async (id) => { loaded.push(id); return original(id); };
     await store.runMetaOutbox({ orderId });
+    backend.store.loadOrder = original;
     const cd = backend.metaRequests[0].body.data[0].custom_data as Record<string, unknown>;
     assert.deepEqual(cd.content_ids, ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"]); assert.equal(cd.num_items, 3); assert.equal(cd.value, 540); assert.equal(cd.currency, "EGP");
-    assert.ok(backend.requests.some((r) => r.url.includes("/rest/v1/order_items") && r.url.includes(`order_id=eq.${orderId}`)), "order_items read by order id");
+    assert.deepEqual(loaded, [orderId], "the saved order (and its order_items) is loaded by order id");
   });
   test("[R8] later changes to the DB rows (not to any client data) change the payload", async () => {
     const orderId = backend.createOrder({ total: 540, items: twoItems });
@@ -403,7 +413,7 @@ describe("[R12] failed Meta requests remain retryable", () => {
 describe("[R13] abandoned jobs are recovered", () => {
   test("[R13] a worker that dies after claiming is recovered once its lease expires", async () => {
     const orderId = backend.createOrder({ total: 100, items: twoItems });
-    const claimed = await store.supabaseOutboxStore.claim(10, 180, orderId); // …and the worker crashes
+    const claimed = await backend.store.claim(10, 180, orderId); // …and the worker crashes
     assert.equal(claimed.length, 1); assert.equal(backend.outbox[0].status, "processing");
     await store.runMetaOutbox({ orderId }); assert.equal(backend.metaRequests.length, 0, "lease still held");
     backend.advance(181_000); await store.runMetaOutbox({ orderId });
@@ -411,23 +421,23 @@ describe("[R13] abandoned jobs are recovered", () => {
   });
   test("[R13] a worker whose lease was taken over cannot overwrite the new result", async () => {
     const orderId = backend.createOrder({ total: 100, items: twoItems });
-    const [stale] = await store.supabaseOutboxStore.claim(10, 180, orderId);
+    const [stale] = await backend.store.claim(10, 180, orderId);
     backend.advance(181_000); await store.runMetaOutbox({ orderId });
-    assert.equal(await store.supabaseOutboxStore.markFailed(stale, "LATE"), false); assert.equal(backend.outbox[0].status, "sent");
+    assert.equal(await backend.store.markFailed(stale, "LATE"), false); assert.equal(backend.outbox[0].status, "sent");
   });
 });
 
 describe("[R13] stale worker while the new worker is mid-send", () => {
   test("[R13] a stale worker cannot mark an event sent/failed while another worker holds a newer lease", async () => {
     const orderId = backend.createOrder({ total: 100, items: twoItems });
-    const [stale] = await store.supabaseOutboxStore.claim(10, 180, orderId);
+    const [stale] = await backend.store.claim(10, 180, orderId);
     backend.advance(181_000);
     let release!: () => void; backend.metaGate = new Promise<void>((r) => { release = r; });
     const second = store.runMetaOutbox({ orderId }); // takes over, now waiting on Meta
     await new Promise((r) => setTimeout(r, 50));
     assert.equal(backend.outbox[0].status, "processing");
-    assert.equal(await store.supabaseOutboxStore.markSent(stale), false);
-    assert.equal(await store.supabaseOutboxStore.markFailed(stale, "LATE"), false);
+    assert.equal(await backend.store.markSent(stale), false);
+    assert.equal(await backend.store.markFailed(stale, "LATE"), false);
     assert.equal(backend.outbox[0].status, "processing", "the newer lease is untouched");
     release(); await second; assert.equal(backend.outbox[0].status, "sent");
   });
@@ -468,12 +478,12 @@ describe("[R15] the access token never reaches the browser", () => {
     assert.equal(logs.join(" ").includes(TOKEN), false);
     assert.equal(backend.outbox.some((r) => JSON.stringify(r).includes(TOKEN)), false, "token is never persisted in the outbox");
   });
-  test("[R15] no client component imports server-only Meta/Supabase-admin modules or reads the token", () => {
+  test("[R15] no client component imports server-only Meta/database modules or reads the token", () => {
     const offenders: string[] = [];
     for (const file of [...walk(join(ROOT, "app")), ...walk(join(ROOT, "components")), ...walk(join(ROOT, "lib"))]) {
       const src = readFileSync(file, "utf8");
       if (!/^\s*["']use client["']/.test(src)) continue;
-      if (/meta-capi|meta-outbox|supabase\/admin|cron-auth|META_CAPI|META_CRON|SERVICE_ROLE/.test(src)) offenders.push(file.replace(ROOT, ""));
+      if (/meta-capi|meta-outbox|lib\/db|cron-auth|META_CAPI|META_CRON|DATABASE_URL/.test(src)) offenders.push(file.replace(ROOT, ""));
     }
     assert.deepEqual(offenders, []);
   });
@@ -501,7 +511,7 @@ describe("[R16] checkout does not wait for the Meta API", () => {
     const tasks: Promise<unknown>[] = [];
     const started = Date.now();
     await afterOrderCreated({
-      orderId, saveContext: store.supabaseOutboxStore.saveContext, deliver: (id) => store.runMetaOutbox({ orderId: id, limit: 1 }),
+      orderId, saveContext: backend.store.saveContext, deliver: (id) => store.runMetaOutbox({ orderId: id, limit: 1 }),
       context: buildContext({ email: "a@b.com", userId: "user-1", clientIp: "1.2.3.4", userAgent: "ua", cookieHeader: "_fbp=fb.1.2.3", sourceUrl: "https://shop/checkout" }),
       schedule: (task) => { tasks.push(task()); },
     });

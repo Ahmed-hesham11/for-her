@@ -4,7 +4,6 @@ import { ErrorState } from "@/components/admin/empty-state";
 import { SimpleSearch } from "@/components/admin/simple-search";
 import { SuppliersTable } from "@/components/admin/suppliers-table";
 import { getAdminSuppliers } from "@/lib/admin/suppliers";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function AdminSuppliersPage({
   searchParams,
@@ -12,13 +11,7 @@ export default async function AdminSuppliersPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const params = await searchParams;
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
-  const { suppliers, error } = await getAdminSuppliers(supabase, params.search);
+  const { suppliers, error } = await getAdminSuppliers(params.search);
 
   return (
     <div className="space-y-6">

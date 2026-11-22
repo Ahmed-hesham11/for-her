@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/admin/orders";
+import { ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/admin/order-constants";
 import { updateOrderStatusAction, updatePaymentStatusAction } from "@/lib/admin/actions";
 import { ORDER_STATUS_LABELS_AR, PAYMENT_STATUS_LABELS_AR } from "@/lib/admin/status-labels-ar";
 

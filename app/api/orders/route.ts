@@ -1,9 +1,11 @@
+import { MAX_LINE_QUANTITY } from "@/lib/cart-limits";
+import { isValidPhone } from "@/lib/auth/validation";
 import { after, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { createSecureOrder } from "@/lib/services/orders";
 import { buildContext } from "@/lib/meta-capi";
 import { afterOrderCreated } from "@/lib/meta-outbox";
-import { runMetaOutbox, supabaseOutboxStore } from "@/lib/meta-outbox-store";
+import { runMetaOutbox, mariaOutboxStore } from "@/lib/meta-outbox-store";
 
 type OrderItemInput = { product_id: string; quantity: number; color_id?: string | null; size_id?: string | null };
 type OrderRequest = {
@@ -53,7 +55,7 @@ function publicError(message: string) {
 async function parseRequest(request: Request): Promise<OrderRequest> {
   const body = await request.json() as OrderRequest;
   if (!Array.isArray(body.items) || body.items.length === 0) throw new Error("EMPTY_CART");
-  if (body.items.some((item) => !item.product_id || !Number.isInteger(item.quantity) || item.quantity < 1)) {
+  if (body.items.some((item) => !item.product_id || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > MAX_LINE_QUANTITY)) {
     throw new Error("INVALID_QUANTITY");
   }
   return body;
@@ -62,36 +64,43 @@ async function parseRequest(request: Request): Promise<OrderRequest> {
 export async function POST(request: Request) {
   try {
     const user = await getCurrentUser();
-    if (!user || !supabaseAdmin) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
 
     const body = await parseRequest(request);
-
-    const { data, error } = await supabaseAdmin.rpc("create_secure_order", {
-      p_user_id: user.id,
-      // Forward only the fields the order function reads — prices always come
-      // from the products table, never from the client.
-      p_items: (body.items ?? []).map((item) => ({
-        product_id: item.product_id,
-        quantity: item.quantity,
-        color_id: item.color_id || null,
-        size_id: item.size_id || null,
-      })),
-      p_coupon_code: body.coupon_code?.trim() || null,
-      p_customer_name: body.customer_name?.trim() || null,
-      p_phone_1: body.phone_1?.trim() || null,
-      p_phone_2: body.phone_2?.trim() || null,
-      p_governorate: body.governorate?.trim() || null,
-      p_address: body.address?.trim() || null,
-      p_payment_method: body.payment_method ?? "cod",
-      p_notes: body.notes?.trim().slice(0, 500) || null,
-      p_request_id: body.request_id?.trim() || null,
-    });
-    if (error) {
-      console.error("[api/orders] create_secure_order failed:", error.code, error.message, error.details, error.hint);
-      return NextResponse.json({ error: publicError(error.message) }, { status: 400 });
+    // Same Egyptian-mobile rule registration and the account page enforce (finding F1).
+    if (!isValidPhone(body.phone_1?.trim() ?? "") || (body.phone_2?.trim() && !isValidPhone(body.phone_2.trim()))) {
+      return NextResponse.json({ error: "Enter a valid phone number." }, { status: 400 });
     }
 
-    // Meta Purchase: the outbox row was already created by a DB trigger in the
+    let data;
+    try {
+      data = await createSecureOrder({
+        userId: user.id,
+        // Forward only the fields the order service reads — prices always come
+        // from the products table, never from the client.
+        items: (body.items ?? []).map((item) => ({
+          product_id: item.product_id,
+          quantity: item.quantity,
+          color_id: item.color_id || null,
+          size_id: item.size_id || null,
+        })),
+        couponCode: body.coupon_code?.trim() || null,
+        customerName: body.customer_name?.trim() || null,
+        phone1: body.phone_1?.trim() || null,
+        phone2: body.phone_2?.trim() || null,
+        governorate: body.governorate?.trim() || null,
+        address: body.address?.trim() || null,
+        paymentMethod: body.payment_method ?? "cod",
+        notes: body.notes?.trim().slice(0, 500) || null,
+        requestId: body.request_id?.trim() || null,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      console.error("[api/orders] createSecureOrder failed:", message);
+      return NextResponse.json({ error: publicError(message) }, { status: 400 });
+    }
+
+    // Meta Purchase: the outbox row was already created by the orders_enqueue_meta_purchase trigger in the
     // order's own transaction. Here we only attach request context and kick off
     // delivery in the background; the response never waits on Meta, and the
     // cron worker retries anything this fast path doesn't finish.
@@ -108,7 +117,7 @@ export async function POST(request: Request) {
             cookieHeader: request.headers.get("cookie"),
             sourceUrl: request.headers.get("referer") ?? new URL("/checkout", request.url).toString(),
           }),
-          saveContext: supabaseOutboxStore.saveContext,
+          saveContext: mariaOutboxStore.saveContext,
           deliver: (orderId) => runMetaOutbox({ orderId, limit: 1 }),
           schedule: (task) => after(task),
         });

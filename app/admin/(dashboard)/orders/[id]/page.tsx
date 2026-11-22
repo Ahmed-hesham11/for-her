@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { DashboardSection } from "@/components/admin/dashboard-section";
-import { ErrorState } from "@/components/admin/empty-state";
 import { OrderConfirmToggle } from "@/components/admin/order-confirm-toggle";
 import { OrderStatusSelect } from "@/components/admin/order-status-select";
 import { WhatsAppConfirmButton } from "@/components/admin/whatsapp-confirm-button";
@@ -9,7 +8,6 @@ import { PrintIcon } from "@/components/icons";
 import { getAdminOrderById } from "@/lib/admin/orders";
 import { ORDER_SOURCE_LABELS_AR } from "@/lib/admin/status-labels-ar";
 import { formatEgp } from "@/lib/currency";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 import { formatDateTime } from "@/lib/format-date";
 
 export default async function AdminOrderDetailPage({
@@ -18,13 +16,7 @@ export default async function AdminOrderDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
-  const result = await getAdminOrderById(supabase, id);
+  const result = await getAdminOrderById(id);
   if (!result) {
     notFound();
   }

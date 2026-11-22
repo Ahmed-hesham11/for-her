@@ -5,7 +5,8 @@ import { formatEgp } from "@/lib/currency";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { getLocale } from "@/lib/i18n/get-locale";
 import { getDictionary } from "@/lib/i18n/translations";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { db } from "@/lib/db";
+import { normalizeRow, normalizeRows } from "@/lib/db/rows";
 import { formatDate } from "@/lib/format-date";
 
 type OrderItem = {
@@ -28,33 +29,35 @@ export default async function OrderDetailPage({
   const { id } = await params;
   const user = await getCurrentUser();
 
-  if (!user || !supabaseAdmin) {
+  if (!user) {
     redirect("/login");
   }
 
   // Scoped to the authenticated user explicitly — a malformed id or an
   // order belonging to someone else both resolve to the same not-found
   // state, so neither leaks whether the order exists.
-  const { data: order, error } = await supabaseAdmin
-    .from("orders")
-    .select(
-      "id, order_number, created_at, status, payment_status, payment_method, customer_name, phone_1, phone_2, governorate, address, subtotal, discount, shipping_fee, total_amount",
-    )
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const orderRow = UUID.test(id)
+    ? await db
+        .queryOne<Record<string, unknown>>(
+          "SELECT id, order_number, created_at, status, payment_status, payment_method, customer_name, phone_1, phone_2, governorate, address, subtotal, discount, shipping_fee, total_amount FROM orders WHERE id = ? AND user_id = ?",
+          [id, user.id],
+        )
+        .catch(() => null)
+    : null;
+  const order = orderRow ? normalizeRow<Record<string, any>>(orderRow) : null; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-  if (error || !order) {
+  if (!order) {
     notFound();
   }
 
-  const { data: items } = await supabaseAdmin
-    .from("order_items")
-    .select("id, product_id, product_name, quantity, unit_price, total_price, color_name, size_name")
-    .eq("order_id", order.id)
-    .order("created_at", { ascending: true });
+  // Ownership was verified above (the order row was loaded with user_id = the signed-in user).
+  const items = await db.query<Record<string, unknown>>(
+    "SELECT id, product_id, product_name, quantity, unit_price, total_price, color_name, size_name FROM order_items WHERE order_id = ? ORDER BY created_at ASC, id",
+    [order.id],
+  );
 
-  const orderItems = (items ?? []) as OrderItem[];
+  const orderItems = normalizeRows<OrderItem>(items);
 
   return (
     <div className="min-h-screen bg-[#f8f2ee] text-[#201d1b]">

@@ -1,4 +1,5 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { BusinessError, db, withTransaction } from "@/lib/db";
+import { likeTerm, normalizeRow, normalizeRows } from "@/lib/db/rows";
 
 export type AdminUserRole = "customer" | "admin" | "super_admin";
 
@@ -26,52 +27,51 @@ export type UserListResult = {
   error: string | null;
 };
 
-export async function getAdminUsers(supabase: SupabaseClient, params: UserListParams = {}): Promise<UserListResult> {
+export async function getAdminUsers(params: UserListParams = {}): Promise<UserListResult> {
   const page = Math.max(1, params.page ?? 1);
-  const pageSize = params.pageSize ?? 20;
+  const pageSize = Math.max(params.pageSize ?? 20, 1);
 
-  const { data, error } = await supabase.rpc("admin_list_users", {
-    p_search: params.search?.trim() || null,
-    p_role: params.role || null,
-    p_page: page,
-    p_page_size: pageSize,
-  });
-
-  if (error) return { users: [], total: 0, page, pageSize, error: error.message };
-
-  const rows = (data ?? []) as (AdminUser & { total_count: number })[];
-
-  return {
-    users: rows.map((row) => ({
-      id: row.id,
-      full_name: row.full_name,
-      email: row.email,
-      phone_1: row.phone_1,
-      role: row.role,
-      created_at: row.created_at,
-    })),
-    total: Number(rows[0]?.total_count ?? 0),
-    page,
-    pageSize,
-    error: null,
-  };
+  try {
+    const where: string[] = [];
+    const values: unknown[] = [];
+    if (params.role && params.role.trim()) { where.push("role = ?"); values.push(params.role); }
+    const search = params.search?.trim();
+    if (search) {
+      where.push("(full_name LIKE ? OR email LIKE ? OR phone_1 LIKE ?)");
+      const like = likeTerm(search);
+      values.push(like, like, like);
+    }
+    const clause = where.length ? `WHERE ${where.join(" AND ")}` : "";
+    const [rows, total] = await Promise.all([
+      db.query<Record<string, unknown>>(
+        `SELECT id, full_name, email, phone_1, role, created_at FROM profiles ${clause} ORDER BY created_at DESC, id LIMIT ? OFFSET ?`,
+        [...values, pageSize, (page - 1) * pageSize]),
+      db.queryOne<{ n: string | number }>(`SELECT COUNT(*) AS n FROM profiles ${clause}`, values),
+    ]);
+    return { users: normalizeRows<AdminUser>(rows), total: Number(total?.n ?? 0), page, pageSize, error: null };
+  } catch (error) {
+    return { users: [], total: 0, page, pageSize, error: error instanceof Error ? error.message : "DB_ERROR" };
+  }
 }
 
-export async function getAdminUserById(supabase: SupabaseClient, id: string): Promise<AdminUser | null> {
-  const { data, error } = await supabase.from("profiles").select("id, full_name, email, phone_1, role, created_at").eq("id", id).maybeSingle();
-  if (error || !data) return null;
-  return data as AdminUser;
+export async function getAdminUserById(id: string): Promise<AdminUser | null> {
+  try {
+    const row = await db.queryOne<Record<string, unknown>>("SELECT id, full_name, email, phone_1, role, created_at FROM profiles WHERE id = ?", [id]);
+    return row ? normalizeRow<AdminUser>(row) : null;
+  } catch {
+    return null;
+  }
 }
 
 // admin_set_user_role raises these as plain exception messages (see
-// supabase/migrations/20261006010000_admin_user_roles.sql) — map them to
+// the former admin_set_user_role RPC) — map them to
 // Arabic here so the dashboard doesn't surface a raw error code.
 const ROLE_ERROR_MESSAGES: Record<string, string> = {
   INVALID_ROLE: "دور غير صالح.",
   SUPER_ADMIN_ONLY: "هذا الإجراء متاح للسوبر أدمن فقط.",
   CANNOT_CHANGE_OWN_ROLE: "لا يمكنك تغيير دورك الخاص.",
   USER_NOT_FOUND: "المستخدم غير موجود.",
-  CANNOT_MODIFY_SUPER_ADMIN: "لا يمكن تغيير دور سوبر أدمن من هنا — غيّره يدويًا من Supabase لو لازم.",
+  CANNOT_MODIFY_SUPER_ADMIN: "لا يمكن تغيير دور سوبر أدمن من هنا — غيّره يدويًا من قاعدة البيانات لو لازم.",
 };
 
 function mapRoleError(message: string): string {
@@ -79,17 +79,24 @@ function mapRoleError(message: string): string {
 }
 
 export async function setUserRole(
-  supabase: SupabaseClient,
   actorId: string,
   targetId: string,
   newRole: "customer" | "admin",
 ): Promise<{ error: string | null }> {
-  const { error } = await supabase.rpc("admin_set_user_role", {
-    p_actor_id: actorId,
-    p_target_id: targetId,
-    p_new_role: newRole,
-  });
-
-  if (error) return { error: mapRoleError(error.message) };
-  return { error: null };
+  try {
+    // Port of admin_set_user_role (same checks, same order, same error codes).
+    await withTransaction(async (tx) => {
+      if (!["customer", "admin"].includes(newRole)) throw new BusinessError("INVALID_ROLE");
+      const actor = await tx.queryOne<{ role: string }>("SELECT role FROM profiles WHERE id = ?", [actorId]);
+      if (actor?.role !== "super_admin") throw new BusinessError("SUPER_ADMIN_ONLY");
+      if (actorId === targetId) throw new BusinessError("CANNOT_CHANGE_OWN_ROLE");
+      const target = await tx.queryOne<{ role: string }>("SELECT role FROM profiles WHERE id = ? FOR UPDATE", [targetId]);
+      if (!target) throw new BusinessError("USER_NOT_FOUND");
+      if (target.role === "super_admin") throw new BusinessError("CANNOT_MODIFY_SUPER_ADMIN");
+      await tx.execute("UPDATE profiles SET role = ?, updated_at = CURRENT_TIMESTAMP(3) WHERE id = ?", [newRole, targetId]);
+    });
+    return { error: null };
+  } catch (error) {
+    return { error: mapRoleError(error instanceof Error ? error.message : "") };
+  }
 }

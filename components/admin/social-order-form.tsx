@@ -17,9 +17,8 @@ type LineItem = {
   key: string;
   isCustom: boolean;
   product_id: string;
-  // Defaults to the picked product's selling_price, but the admin can type
-  // over it — a per-order price override, not a change to the product.
   unitPrice: number;
+  color_id: string;
   customName: string;
   customPrice: number;
   customImageUrl: string;
@@ -33,6 +32,7 @@ function emptyLine(): LineItem {
     isCustom: false,
     product_id: "",
     unitPrice: 0,
+    color_id: "",
     customName: "",
     customPrice: 0,
     customImageUrl: "",
@@ -75,6 +75,13 @@ export function SocialOrderForm({ products, shippingRates }: { products: Product
     setError("");
 
     if (isSaving) return;
+    if (lines.some((line) => {
+      const colors = productById.get(line.product_id)?.colors ?? [];
+      return colors.length > 1 && !line.color_id;
+    })) {
+      setError("اختار لون لكل منتج له أكتر من لون.");
+      return;
+    }
     setIsSaving(true);
 
     try {
@@ -83,7 +90,7 @@ export function SocialOrderForm({ products, shippingRates }: { products: Product
       const items = await Promise.all(
         lines.map(async (line) => {
           if (!line.isCustom) {
-            return { product_id: line.product_id, custom_name: null, unit_price: line.unitPrice, image_url: null, quantity: line.quantity };
+            return { product_id: line.product_id, custom_name: null, unit_price: null, image_url: null, quantity: line.quantity, color_id: line.color_id || null };
           }
 
           let imageUrl = line.customImageUrl || null;
@@ -237,7 +244,10 @@ export function SocialOrderForm({ products, shippingRates }: { products: Product
                     <ProductPicker
                       products={products}
                       value={line.product_id}
-                      onChange={(productId) => updateLine(line.key, { product_id: productId, unitPrice: productById.get(productId)?.selling_price ?? 0 })}
+      onChange={(productId) => {
+        const colors = productById.get(productId)?.colors ?? [];
+        updateLine(line.key, { product_id: productId, unitPrice: productById.get(productId)?.selling_price ?? 0, color_id: colors.length === 1 ? colors[0].id : "" });
+      }}
                     />
                     <input
                       type="number"
@@ -249,16 +259,21 @@ export function SocialOrderForm({ products, shippingRates }: { products: Product
                       className={INPUT_CLASS}
                       required
                     />
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={line.unitPrice}
-                      onChange={(event) => updateLine(line.key, { unitPrice: Number(event.target.value) })}
-                      placeholder="سعر الوحدة"
-                      className={INPUT_CLASS}
-                      required
-                    />
+                    <div className="rounded-full border border-[#e4d4cd] bg-[#f3ece6] px-4 py-2.5 text-sm text-[#5c524e]" aria-label="سعر الوحدة من قاعدة بيانات المنتج">
+                      {formatEgp(productById.get(line.product_id)?.selling_price ?? 0)}
+                    </div>
+                    {productById.get(line.product_id)?.colors.length ? (
+                      <div className="sm:col-span-3" role="group" aria-label="لون المنتج">
+                        <p className="mb-2 text-xs text-[#7a6762]">اللون</p>
+                        <div className="flex flex-wrap gap-2">
+                          {productById.get(line.product_id)!.colors.map((color) => (
+                            <button key={color.id} type="button" onClick={() => updateLine(line.key, { color_id: color.id })} aria-pressed={line.color_id === color.id} className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs ${line.color_id === color.id ? "border-[#1d1a19] bg-[#f2e7df]" : "border-[#e4d4cd] bg-white"}`}>
+                              {color.image_url ? <img src={color.image_url} alt="" className="h-7 w-7 rounded-full object-cover" /> : null}{color.name}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
                   </div>
                 )}
               </div>

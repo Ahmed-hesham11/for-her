@@ -1,15 +1,12 @@
 import { NextResponse } from "next/server";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { db } from "@/lib/db";
 
 // Public data (active shipping governorates) — no session required.
 export async function GET() {
-  if (!supabaseAdmin) return NextResponse.json({ governorates: [] });
-
-  const { data } = await supabaseAdmin
-    .from("shipping_rates")
-    .select("governorate")
-    .eq("is_active", true)
-    .order("governorate", { ascending: true });
-
-  return NextResponse.json({ governorates: (data ?? []).map((row) => row.governorate as string) });
+  try {
+    const rows = await db.query<{ governorate: string }>("SELECT governorate FROM shipping_rates WHERE is_active = 1 ORDER BY governorate ASC");
+    return NextResponse.json({ governorates: rows.map((row) => row.governorate) });
+  } catch {
+    return NextResponse.json({ governorates: [] });
+  }
 }

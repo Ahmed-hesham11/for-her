@@ -1,0 +1,210 @@
+{
+ "at": "2026-11-21T13:03:45.418Z",
+ "latency": [
+  {
+   "name": "home",
+   "method": "GET",
+   "path": "/",
+   "n": 8,
+   "status": "200",
+   "first_ms": 40,
+   "median_ms": 23,
+   "p95_ms": 40,
+   "max_ms": 40,
+   "sql_per_request_median": -1
+  },
+  {
+   "name": "product listing",
+   "method": "GET",
+   "path": "/products",
+   "n": 8,
+   "status": "200",
+   "first_ms": 30,
+   "median_ms": 24,
+   "p95_ms": 32,
+   "max_ms": 32,
+   "sql_per_request_median": -1
+  },
+  {
+   "name": "product listing page 2",
+   "method": "GET",
+   "path": "/products?page=2",
+   "n": 8,
+   "status": "200",
+   "first_ms": 30,
+   "median_ms": 26,
+   "p95_ms": 33,
+   "max_ms": 33,
+   "sql_per_request_median": -1
+  },
+  {
+   "name": "product detail",
+   "method": "GET",
+   "path": "/product/33e0cd60-0d96-4229-b75e-ddaef03470a9",
+   "n": 8,
+   "status": "200",
+   "first_ms": 23,
+   "median_ms": 15,
+   "p95_ms": 23,
+   "max_ms": 23,
+   "sql_per_request_median": -1
+  },
+  {
+   "name": "search (Arabic)",
+   "method": "GET",
+   "path": "/products?q=%D9%81%D8%B3%D8%AA%D8%A7%D9%86",
+   "n": 8,
+   "status": "200",
+   "first_ms": 24,
+   "median_ms": 22,
+   "p95_ms": 24,
+   "max_ms": 24,
+   "sql_per_request_median": -1
+  },
+  {
+   "name": "categories",
+   "method": "GET",
+   "path": "/categories",
+   "n": 8,
+   "status": "200",
+   "first_ms": 15,
+   "median_ms": 16,
+   "p95_ms": 17,
+   "max_ms": 17,
+   "sql_per_request_median": -1
+  },
+  {
+   "name": "shipping-rates API",
+   "method": "GET",
+   "path": "/api/shipping-rates",
+   "n": 8,
+   "status": "200",
+   "first_ms": 7,
+   "median_ms": 6,
+   "p95_ms": 7,
+   "max_ms": 7,
+   "sql_per_request_median": 0
+  },
+  {
+   "name": "login API (bcrypt)",
+   "method": "POST",
+   "path": "/api/auth/login",
+   "n": 6,
+   "status": "200",
+   "first_ms": 18,
+   "median_ms": 16,
+   "p95_ms": 18,
+   "max_ms": 18,
+   "sql_per_request_median": 1
+  },
+  {
+   "name": "cart API",
+   "method": "GET",
+   "path": "/api/cart",
+   "n": 8,
+   "status": "200",
+   "first_ms": 9,
+   "median_ms": 9,
+   "p95_ms": 10,
+   "max_ms": 10,
+   "sql_per_request_median": 2
+  },
+  {
+   "name": "quote API",
+   "method": "POST",
+   "path": "/api/orders/quote",
+   "n": 8,
+   "status": "200",
+   "first_ms": 11,
+   "median_ms": 9,
+   "p95_ms": 11,
+   "max_ms": 11,
+   "sql_per_request_median": 2
+  },
+  {
+   "name": "admin dashboard",
+   "method": "GET",
+   "path": "/admin",
+   "n": 6,
+   "status": "200",
+   "first_ms": 46,
+   "median_ms": 36,
+   "p95_ms": 46,
+   "max_ms": 46,
+   "sql_per_request_median": 1
+  },
+  {
+   "name": "admin products",
+   "method": "GET",
+   "path": "/admin/products",
+   "n": 6,
+   "status": "200",
+   "first_ms": 23,
+   "median_ms": 24,
+   "p95_ms": 27,
+   "max_ms": 27,
+   "sql_per_request_median": 4
+  },
+  {
+   "name": "admin orders",
+   "method": "GET",
+   "path": "/admin/orders",
+   "n": 6,
+   "status": "200",
+   "first_ms": 33,
+   "median_ms": 33,
+   "p95_ms": 33,
+   "max_ms": 33,
+   "sql_per_request_median": 5
+  },
+  {
+   "name": "admin inventory",
+   "method": "GET",
+   "path": "/admin/inventory",
+   "n": 6,
+   "status": "200",
+   "first_ms": 33,
+   "median_ms": 33,
+   "p95_ms": 38,
+   "max_ms": 38,
+   "sql_per_request_median": 3
+  },
+  {
+   "name": "checkout (create order)",
+   "method": "POST",
+   "path": "/api/orders",
+   "n": 6,
+   "median_ms": 41,
+   "p95_ms": 46,
+   "max_ms": 46
+  }
+ ],
+ "concurrency": {
+  "requests": 200,
+  "in_flight": 25,
+  "ok": 200,
+  "failed": 0,
+  "total_ms": 2574,
+  "rps": 78,
+  "median_ms": 333,
+  "p95_ms": 534,
+  "max_ms": 616,
+  "checkout_burst": {
+   "parallel_orders": 20,
+   "ok": 20,
+   "other": [],
+   "total_ms": 565,
+   "stock_decrement": 20
+  }
+ },
+ "db": {
+  "connections_before": 9,
+  "peak_connections_during_load": 9,
+  "connections_12s_after_load": 9,
+  "configured_pool_size": 8,
+  "max_used_connections_server_wide": 16,
+  "slow_queries_counter": 0
+ },
+ "notes": [],
+ "server_rss_mb": "182"
+}

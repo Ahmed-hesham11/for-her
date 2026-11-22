@@ -1,7 +1,7 @@
 // Tiny in-process TTL cache with stale-while-revalidate. The app runs as one
-// long-lived Node process, so this keeps hot Supabase reads (catalog,
+// long-lived Node process, so this keeps hot database reads (catalog,
 // categories) from being re-fetched on every request — which is what drove
-// Supabase egress over quota. Unlike Next's data cache it has no 2MB entry
+// database load down. Unlike Next's data cache it has no 2MB entry
 // limit. Admin writes call clearMemoCache() so edits show up immediately.
 //
 // The store lives on globalThis so every route bundle (and dev HMR reload)
@@ -20,7 +20,7 @@ const EMPTY_TTL_MS = 10_000;
 function load<T>(key: string, ttlMs: number, loader: () => Promise<T>): Promise<T> {
   const value: Promise<T> = loader().then(
     (result) => {
-      // Don't keep empty results (usually a transient Supabase error) for long.
+      // Don't keep empty results (usually a transient database error) for long.
       const empty = Array.isArray(result) && result.length === 0;
       const entry = store.get(key);
       if (entry && entry.value === value) {

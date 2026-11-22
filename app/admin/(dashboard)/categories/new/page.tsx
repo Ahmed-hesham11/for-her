@@ -1,16 +1,8 @@
 import { CategoryForm } from "@/components/admin/category-form";
-import { ErrorState } from "@/components/admin/empty-state";
 import { getTopLevelCategoryOptions } from "@/lib/admin/categories";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function NewCategoryPage() {
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
-  const parentOptions = await getTopLevelCategoryOptions(supabase);
+  const parentOptions = await getTopLevelCategoryOptions();
 
   return (
     <div className="space-y-6">

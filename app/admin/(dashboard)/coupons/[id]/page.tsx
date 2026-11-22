@@ -1,9 +1,7 @@
 import { notFound } from "next/navigation";
 import { CouponForm } from "@/components/admin/coupon-form";
-import { ErrorState } from "@/components/admin/empty-state";
 import { requireSuperAdmin } from "@/lib/admin/auth";
 import { getAdminCouponById } from "@/lib/admin/coupons";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function EditCouponPage({
   params,
@@ -12,13 +10,7 @@ export default async function EditCouponPage({
 }) {
   await requireSuperAdmin();
   const { id } = await params;
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
-  const coupon = await getAdminCouponById(supabase, id);
+  const coupon = await getAdminCouponById(id);
   if (!coupon) {
     notFound();
   }

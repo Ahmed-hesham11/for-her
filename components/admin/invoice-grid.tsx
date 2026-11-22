@@ -69,7 +69,7 @@ function CompactInvoiceCard({ order, items }: { order: AdminOrderDetail; items: 
                   <div className="flex items-center gap-2">
                     <div className="h-7 w-7 shrink-0 overflow-hidden rounded-[6px] bg-[#f1e7e0]">
                       {item.image_url ? (
-                        // Product images can come from any host (Supabase Storage or external), not just the allow-listed next/image hosts.
+                        // Product images can come from any host (this site's /uploads or external), not just the allow-listed next/image hosts.
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={item.image_url} alt={item.product_name} className="h-full w-full object-cover" />
                       ) : null}

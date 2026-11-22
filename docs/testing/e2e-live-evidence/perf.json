@@ -1,0 +1,76 @@
+{
+ "rssMBBefore": "164",
+ "results": [
+  {
+   "path": "/",
+   "n": 40,
+   "conc": 1,
+   "fail": 0,
+   "p50": 22,
+   "p95": 36,
+   "max": 102,
+   "rps": 40.4
+  },
+  {
+   "path": "/products",
+   "n": 40,
+   "conc": 1,
+   "fail": 0,
+   "p50": 23,
+   "p95": 29,
+   "max": 42,
+   "rps": 43.6
+  },
+  {
+   "path": "/api/shipping-rates",
+   "n": 100,
+   "conc": 1,
+   "fail": 0,
+   "p50": 5,
+   "p95": 6,
+   "max": 8,
+   "rps": 206.9
+  },
+  {
+   "path": "/",
+   "n": 200,
+   "conc": 20,
+   "fail": 0,
+   "p50": 283,
+   "p95": 326,
+   "max": 452,
+   "rps": 70.1
+  },
+  {
+   "path": "/products",
+   "n": 200,
+   "conc": 20,
+   "fail": 0,
+   "p50": 289,
+   "p95": 452,
+   "max": 518,
+   "rps": 64.4
+  },
+  {
+   "path": "/api/shipping-rates",
+   "n": 300,
+   "conc": 30,
+   "fail": 0,
+   "p50": 84,
+   "p95": 99,
+   "max": 124,
+   "rps": 356.8
+  },
+  {
+   "path": "/categories",
+   "n": 100,
+   "conc": 10,
+   "fail": 0,
+   "p50": 100,
+   "p95": 120,
+   "max": 161,
+   "rps": 96.2
+  }
+ ],
+ "rssMBAfter": "392"
+}

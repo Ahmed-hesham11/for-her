@@ -1,16 +1,8 @@
 import { ProductForm } from "@/components/admin/product-form";
-import { ErrorState } from "@/components/admin/empty-state";
 import { getCategoryOptions, getSupplierOptions } from "@/lib/admin/products";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function NewProductPage() {
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
-  const [categories, suppliers] = await Promise.all([getCategoryOptions(supabase), getSupplierOptions(supabase)]);
+  const [categories, suppliers] = await Promise.all([getCategoryOptions(), getSupplierOptions()]);
 
   return (
     <div className="space-y-6">

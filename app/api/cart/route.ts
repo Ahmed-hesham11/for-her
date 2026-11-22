@@ -1,9 +1,13 @@
+import { MAX_LINE_QUANTITY } from "@/lib/cart-limits";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { db, isDuplicateEntry } from "@/lib/db";
+import { marks, newId } from "@/lib/db/rows";
+import { resolveItemOptions } from "@/lib/services/orders";
 
 const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=80";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const NIL_UUID = "00000000-0000-0000-0000-000000000000";
 
 const OPTION_ERRORS: Record<string, string> = {
   COLOR_REQUIRED: "Please choose a color.",
@@ -12,11 +16,10 @@ const OPTION_ERRORS: Record<string, string> = {
   INVALID_SIZE: "That size is not available for this product.",
 };
 
-// cart_items.id's type isn't defined in this repo's migrations, so line ids
-// are only checked for a safe shape rather than as a strict uuid.
+// Line ids are only checked for a safe shape; they are always applied together with the caller's own cart id.
 function lineId(value: unknown): string | null {
   const text = typeof value === "number" ? String(value) : value;
-  return typeof text === "string" && /^[\w-]{1,64}$/.test(text) ? text : null;
+  return typeof text === "string" && /^[\w-]{1,64}$/.test(text) && UUID_PATTERN.test(text) ? text : null;
 }
 
 function optionalUuid(value: unknown): string | null {
@@ -24,37 +27,43 @@ function optionalUuid(value: unknown): string | null {
 }
 
 async function ensureCartId(userId: string): Promise<string | null> {
-  if (!supabaseAdmin) return null;
-
-  const { data: existing } = await supabaseAdmin.from("carts").select("id").eq("user_id", userId).limit(1).maybeSingle();
-  if (existing) return existing.id as string;
-
-  const { data: created, error } = await supabaseAdmin.from("carts").insert({ user_id: userId }).select("id").single();
-  if (error) return null;
-  return created.id as string;
+  try {
+    const existing = await db.queryOne<{ id: string }>("SELECT id FROM carts WHERE user_id = ? LIMIT 1", [userId]);
+    if (existing) return existing.id;
+    const id = newId();
+    try {
+      await db.execute("INSERT INTO carts (id, user_id) VALUES (?, ?)", [id, userId]);
+      return id;
+    } catch (error) {
+      // Concurrent first request created the cart (UNIQUE user_id) — use it.
+      if (isDuplicateEntry(error)) return (await db.queryOne<{ id: string }>("SELECT id FROM carts WHERE user_id = ?", [userId]))?.id ?? null;
+      return null;
+    }
+  } catch {
+    return null;
+  }
 }
 
 // Each cart line is one (product, color, size) combination. `id` stays the
 // product id (checkout and the server re-price from it); `lineId` identifies
 // the line itself for quantity edits and removal.
 async function loadCartItems(cartId: string) {
-  if (!supabaseAdmin) return [];
+  const cartItems = await db.query<{ id: string; product_id: string; quantity: number; color_id: string | null; size_id: string | null }>(
+    "SELECT id, product_id, quantity, color_id, size_id FROM cart_items WHERE cart_id = ?", [cartId]);
+  if (cartItems.length === 0) return [];
 
-  const { data: cartItems } = await supabaseAdmin.from("cart_items").select("id, product_id, quantity, color_id, size_id").eq("cart_id", cartId);
-  if (!cartItems || cartItems.length === 0) return [];
+  const productIds = [...new Set(cartItems.map((row) => row.product_id))];
+  const colorIds = [...new Set(cartItems.map((row) => row.color_id).filter((id): id is string => Boolean(id)))];
+  const sizeIds = [...new Set(cartItems.map((row) => row.size_id).filter((id): id is string => Boolean(id)))];
 
-  const productIds = [...new Set(cartItems.map((row) => row.product_id as string))];
-  const colorIds = [...new Set(cartItems.map((row) => row.color_id as string | null).filter((id): id is string => Boolean(id)))];
-  const sizeIds = [...new Set(cartItems.map((row) => row.size_id as string | null).filter((id): id is string => Boolean(id)))];
-
-  const [{ data: products }, { data: colors }, { data: sizes }] = await Promise.all([
-    supabaseAdmin.from("products").select("id, name, selling_price, image_url").in("id", productIds),
-    colorIds.length > 0 ? supabaseAdmin.from("product_colors").select("id, name, image_url").in("id", colorIds) : Promise.resolve({ data: [] }),
-    sizeIds.length > 0 ? supabaseAdmin.from("product_sizes").select("id, label").in("id", sizeIds) : Promise.resolve({ data: [] }),
+  const [products, colors, sizes] = await Promise.all([
+    db.query<{ id: string; name: string; selling_price: string; image_url: string | null }>(`SELECT id, name, selling_price, image_url FROM products WHERE id IN (${marks(productIds.length)})`, productIds),
+    colorIds.length > 0 ? db.query<{ id: string; name: string; image_url: string | null }>(`SELECT id, name, image_url FROM product_colors WHERE id IN (${marks(colorIds.length)})`, colorIds) : Promise.resolve([]),
+    sizeIds.length > 0 ? db.query<{ id: string; label: string }>(`SELECT id, label FROM product_sizes WHERE id IN (${marks(sizeIds.length)})`, sizeIds) : Promise.resolve([]),
   ]);
-  const productMap = new Map((products ?? []).map((product) => [String(product.id), product]));
-  const colorMap = new Map((colors ?? []).map((color) => [String(color.id), color]));
-  const sizeMap = new Map((sizes ?? []).map((size) => [String(size.id), size]));
+  const productMap = new Map(products.map((product) => [String(product.id), product]));
+  const colorMap = new Map(colors.map((color) => [String(color.id), color]));
+  const sizeMap = new Map(sizes.map((size) => [String(size.id), size]));
 
   return cartItems
     .map((row) => {
@@ -70,7 +79,7 @@ async function loadCartItems(cartId: string) {
         name: String(product.name),
         // Always the live price from the products table — never client-supplied.
         price: Number(product.selling_price ?? 0),
-        image: (color?.image_url as string | null | undefined) || (product.image_url as string | null) || FALLBACK_IMAGE,
+        image: color?.image_url || product.image_url || FALLBACK_IMAGE,
         quantity: Number(row.quantity),
         colorId: color ? String(color.id) : null,
         colorName: color ? String(color.name) : null,
@@ -93,85 +102,77 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
-  if (!user || !supabaseAdmin) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
   const body = await request.json().catch(() => null);
   const productId = typeof body?.product_id === "string" ? body.product_id : "";
-  const quantity = Math.max(1, Math.floor(Number(body?.quantity) || 1));
+  const quantity = Math.min(MAX_LINE_QUANTITY, Math.max(1, Math.floor(Number(body?.quantity) || 1)));
   if (!productId) return NextResponse.json({ error: "product_id is required." }, { status: 400 });
 
-  const { data: product } = await supabaseAdmin.from("products").select("id, is_active").eq("id", productId).maybeSingle();
+  const product = UUID_PATTERN.test(productId)
+    ? await db.queryOne<{ id: string; is_active: number }>("SELECT id, is_active FROM products WHERE id = ?", [productId])
+    : null;
   if (!product || !product.is_active) return NextResponse.json({ error: "This product is no longer available." }, { status: 400 });
 
   // The color/size are validated against the product on the server (the same
   // rules checkout applies) — a color or size belonging to another product,
   // or a missing required one, is rejected here.
-  const { data: resolved, error: optionError } = await supabaseAdmin
-    .rpc("resolve_item_options", {
-      p_product_id: productId,
-      p_color_id: optionalUuid(body?.color_id),
-      p_size_id: optionalUuid(body?.size_id),
-    })
-    .maybeSingle();
-  if (optionError) {
-    const message = OPTION_ERRORS[optionError.message.split(":", 1)[0]];
+  let resolved;
+  try {
+    resolved = await resolveItemOptions(db, productId, optionalUuid(body?.color_id), optionalUuid(body?.size_id));
+  } catch (error) {
+    const message = OPTION_ERRORS[(error instanceof Error ? error.message : "").split(":", 1)[0]];
     if (message) return NextResponse.json({ error: message }, { status: 400 });
     return NextResponse.json({ error: "Unable to add this item to your cart right now." }, { status: 500 });
   }
-  const colorId = (resolved as { r_color_id: string | null } | null)?.r_color_id ?? null;
-  const sizeId = (resolved as { r_size_id: string | null } | null)?.r_size_id ?? null;
+  const colorId = resolved.r_color_id;
+  const sizeId = resolved.r_size_id;
 
   const cartId = await ensureCartId(user.id);
   if (!cartId) return NextResponse.json({ error: "Unable to update your cart right now." }, { status: 500 });
 
-  const addToExisting = async () => {
-    let lookup = supabaseAdmin!.from("cart_items").select("id, quantity").eq("cart_id", cartId).eq("product_id", productId);
-    lookup = colorId ? lookup.eq("color_id", colorId) : lookup.is("color_id", null);
-    lookup = sizeId ? lookup.eq("size_id", sizeId) : lookup.is("size_id", null);
-    const { data: existingRow } = await lookup.maybeSingle();
-    if (!existingRow) return null;
-    const { error } = await supabaseAdmin!
-      .from("cart_items")
-      .update({ quantity: Number(existingRow.quantity) + quantity })
-      .eq("id", existingRow.id);
-    return error ?? false;
-  };
-
-  // Same product + color + size merges into the existing line.
-  let outcome = await addToExisting();
-  if (outcome === null) {
-    const { error } = await supabaseAdmin.from("cart_items").insert({ cart_id: cartId, product_id: productId, quantity, color_id: colorId, size_id: sizeId });
-    if (error) {
-      // A concurrent add created the line first (unique index) — merge into it.
-      outcome = error.code === "23505" ? await addToExisting() : error;
-      if (outcome === null) outcome = error;
-    } else {
-      outcome = false;
+  // Same product + color + size merges into the existing line (atomic, keyed on the UNIQUE option key).
+  try {
+    const addToExisting = async () => {
+      const res = await db.execute(
+        `UPDATE cart_items SET quantity = LEAST(quantity + ?, ${MAX_LINE_QUANTITY})
+          WHERE cart_id = ? AND product_id = ? AND color_key = COALESCE(?, '${NIL_UUID}') AND size_key = COALESCE(?, '${NIL_UUID}')`,
+        [quantity, cartId, productId, colorId, sizeId]);
+      return res.affectedRows > 0;
+    };
+    if (!(await addToExisting())) {
+      try {
+        await db.execute("INSERT INTO cart_items (id, cart_id, product_id, quantity, color_id, size_id) VALUES (?, ?, ?, ?, ?, ?)", [newId(), cartId, productId, quantity, colorId, sizeId]);
+      } catch (error) {
+        // A concurrent add created the line first (unique index) — merge into it.
+        if (!isDuplicateEntry(error) || !(await addToExisting())) throw error;
+      }
     }
+  } catch {
+    return NextResponse.json({ error: "Unable to add this item to your cart right now." }, { status: 500 });
   }
-  if (outcome) return NextResponse.json({ error: "Unable to add this item to your cart right now." }, { status: 500 });
 
   return NextResponse.json({ items: await loadCartItems(cartId) });
 }
 
 export async function PATCH(request: Request) {
   const user = await getCurrentUser();
-  if (!user || !supabaseAdmin) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
   const body = await request.json().catch(() => null);
   const itemId = lineId(body?.item_id);
-  const quantity = Math.max(0, Math.floor(Number(body?.quantity) || 0));
+  const quantity = Math.min(MAX_LINE_QUANTITY, Math.max(0, Math.floor(Number(body?.quantity) || 0)));
   if (!itemId) return NextResponse.json({ error: "item_id is required." }, { status: 400 });
 
-  const { data: cart } = await supabaseAdmin.from("carts").select("id").eq("user_id", user.id).maybeSingle();
+  // Ownership: lines are only touched through the caller's own cart (cart_id = the user's cart).
+  const cart = await db.queryOne<{ id: string }>("SELECT id FROM carts WHERE user_id = ?", [user.id]);
   if (!cart) return NextResponse.json({ items: [] });
 
-  if (quantity <= 0) {
-    const { error } = await supabaseAdmin.from("cart_items").delete().eq("cart_id", cart.id).eq("id", itemId);
-    if (error) return NextResponse.json({ error: "Unable to update your cart right now." }, { status: 500 });
-  } else {
-    const { error } = await supabaseAdmin.from("cart_items").update({ quantity }).eq("cart_id", cart.id).eq("id", itemId);
-    if (error) return NextResponse.json({ error: "Unable to update your cart right now." }, { status: 500 });
+  try {
+    if (quantity <= 0) await db.execute("DELETE FROM cart_items WHERE cart_id = ? AND id = ?", [cart.id, itemId]);
+    else await db.execute("UPDATE cart_items SET quantity = ? WHERE cart_id = ? AND id = ?", [quantity, cart.id, itemId]);
+  } catch {
+    return NextResponse.json({ error: "Unable to update your cart right now." }, { status: 500 });
   }
 
   return NextResponse.json({ items: await loadCartItems(cart.id) });
@@ -179,20 +180,26 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
   const user = await getCurrentUser();
-  if (!user || !supabaseAdmin) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
-  const { data: cart } = await supabaseAdmin.from("carts").select("id").eq("user_id", user.id).maybeSingle();
+  const cart = await db.queryOne<{ id: string }>("SELECT id FROM carts WHERE user_id = ?", [user.id]);
   if (!cart) return NextResponse.json({ items: [] });
 
   const itemId = lineId(new URL(request.url).searchParams.get("item_id"));
 
   if (itemId) {
-    const { error } = await supabaseAdmin.from("cart_items").delete().eq("cart_id", cart.id).eq("id", itemId);
-    if (error) return NextResponse.json({ error: "Unable to remove this item right now." }, { status: 500 });
+    try {
+      await db.execute("DELETE FROM cart_items WHERE cart_id = ? AND id = ?", [cart.id, itemId]);
+    } catch {
+      return NextResponse.json({ error: "Unable to remove this item right now." }, { status: 500 });
+    }
     return NextResponse.json({ items: await loadCartItems(cart.id) });
   }
 
-  const { error } = await supabaseAdmin.from("cart_items").delete().eq("cart_id", cart.id);
-  if (error) return NextResponse.json({ error: "Unable to clear your cart right now." }, { status: 500 });
+  try {
+    await db.execute("DELETE FROM cart_items WHERE cart_id = ?", [cart.id]);
+  } catch {
+    return NextResponse.json({ error: "Unable to clear your cart right now." }, { status: 500 });
+  }
   return NextResponse.json({ items: [] });
 }

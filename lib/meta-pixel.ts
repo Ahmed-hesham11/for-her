@@ -5,7 +5,9 @@
 // The Pixel ID is public by design (it's visible in every page's source). The
 // env var lets it be swapped without a code change; NEXT_PUBLIC_* values are
 // inlined at BUILD time, so changing it requires a rebuild.
-export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID ?? "1584150296802427";
+// NEXT_PUBLIC_APP_ENV=staging forces the ID to "" (build time): no pixel script and, because CAPI also requires an ID, no CAPI sends. This
+// prevents a staging build from ever falling back to the real production pixel below.
+export const META_PIXEL_ID = process.env.NEXT_PUBLIC_APP_ENV === "staging" ? "" : (process.env.NEXT_PUBLIC_META_PIXEL_ID ?? "1584150296802427");
 
 // ISO 4217 code, sent verbatim by the pixel and the Conversions API alike.
 export const META_CURRENCY = "EGP";

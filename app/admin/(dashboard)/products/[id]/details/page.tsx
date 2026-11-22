@@ -1,10 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { DashboardSection } from "@/components/admin/dashboard-section";
-import { ErrorState } from "@/components/admin/empty-state";
 import { getAdminProductById, getAdminProductOptions, getSupplierOptions } from "@/lib/admin/products";
 import { formatEgp } from "@/lib/currency";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 // Read-only product card reached from an invoice line — the editable form
 // lives at /admin/products/[id].
@@ -20,16 +18,10 @@ export default async function AdminProductDetailsPage({
   // Only same-site admin paths — this value comes from the URL.
   const backHref = from && /^\/admin\/(orders|purchases)\/[\w-]+$/.test(from) ? from : null;
   const backLabel = backHref?.startsWith("/admin/orders") ? "الرجوع إلى الطلب" : "الرجوع إلى الفاتورة";
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
   const [product, options, supplierOptions] = await Promise.all([
-    getAdminProductById(supabase, id),
-    getAdminProductOptions(supabase, id),
-    getSupplierOptions(supabase),
+    getAdminProductById(id),
+    getAdminProductOptions(id),
+    getSupplierOptions(),
   ]);
 
   if (!product) {

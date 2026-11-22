@@ -2,16 +2,9 @@ import { DashboardSection } from "@/components/admin/dashboard-section";
 import { ErrorState } from "@/components/admin/empty-state";
 import { ShippingRatesForm } from "@/components/admin/shipping-rates-form";
 import { getAdminShippingRates } from "@/lib/admin/shipping";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function AdminShippingPage() {
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
-  const { rates, error } = await getAdminShippingRates(supabase);
+  const { rates, error } = await getAdminShippingRates();
 
   return (
     <div className="space-y-6">

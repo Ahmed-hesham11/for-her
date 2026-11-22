@@ -1,10 +1,10 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { BusinessError, db, withTransaction } from "@/lib/db";
+import { fromCents, likeTerm, marks, newId, normalizeRow, normalizeRows, toCents } from "@/lib/db/rows";
 import { sanitizeForPostgrest } from "@/lib/search";
-import { fetchAllRows } from "@/lib/supabase-paging";
 
 // Single global threshold for "low stock" everywhere in the admin — not a
 // per-product setting. Keep in sync with the hardcoded value in the
-// admin_low_stock_products / admin_stock_summary SQL functions.
+// low-stock queries (lib/admin/data.ts and getAdminProducts below).
 export const LOW_STOCK_THRESHOLD = 5;
 
 export type AdminProduct = {
@@ -69,13 +69,12 @@ type ProductRow = {
   is_best_seller: boolean;
   best_seller_order: number | null;
   created_at: string;
-  categories: { name: string } | { name: string }[] | null;
+  category_name: string | null;
 };
 
-function firstOrNull<T>(value: T | T[] | null): T | null {
-  if (Array.isArray(value)) return value[0] ?? null;
-  return value;
-}
+const msg = (error: unknown) => (error instanceof Error ? error.message : "DB_ERROR");
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const money = (value: number | null) => (value === null ? null : Number(value).toFixed(2));
 
 function mapProductRow(row: ProductRow): AdminProduct {
   return {
@@ -84,7 +83,7 @@ function mapProductRow(row: ProductRow): AdminProduct {
     description: row.description,
     category_id: row.category_id,
     has_sizes: Boolean(row.has_sizes),
-    category_name: firstOrNull(row.categories)?.name ?? "Uncategorized",
+    category_name: row.category_name ?? "Uncategorized",
     purchase_price: Number(row.purchase_price),
     selling_price: Number(row.selling_price),
     original_price: row.original_price === null ? null : Number(row.original_price),
@@ -99,109 +98,109 @@ function mapProductRow(row: ProductRow): AdminProduct {
   };
 }
 
-const PRODUCT_SELECT = "id, name, description, category_id, has_sizes, purchase_price, selling_price, original_price, stock_quantity, image_url, images, videos, is_active, is_best_seller, best_seller_order, created_at, categories(name)";
+const PRODUCT_SELECT = `SELECT p.id, p.name, p.description, p.category_id, p.has_sizes, p.purchase_price, p.selling_price, p.original_price, p.stock_quantity,
+  p.image_url, p.images, p.videos, p.is_active, p.is_best_seller, p.best_seller_order, p.created_at, c.name AS category_name
+  FROM products p LEFT JOIN categories c ON c.id = p.category_id`;
 
-export async function getAdminProducts(supabase: SupabaseClient, params: ProductListParams = {}): Promise<ProductListResult> {
+const SORT_COLUMNS = { created_at: "p.created_at", name: "p.name", selling_price: "p.selling_price", stock_quantity: "p.stock_quantity" } as const;
+
+export async function getAdminProducts(params: ProductListParams = {}): Promise<ProductListResult> {
   const page = Math.max(1, params.page ?? 1);
   const pageSize = params.pageSize ?? 20;
-  const sortBy = params.sortBy ?? "created_at";
-  const sortDir = params.sortDir ?? "desc";
+  const sortColumn = SORT_COLUMNS[params.sortBy ?? "created_at"] ?? SORT_COLUMNS.created_at;
+  const sortDir = (params.sortDir ?? "desc") === "asc" ? "ASC" : "DESC";
 
-  let lowStockIds: string[] | null = null;
-  if (params.stock === "low") {
-    const { data, error } = await supabase.rpc("admin_low_stock_products", { limit_count: 1000 });
-    if (error) return { products: [], total: 0, page, pageSize, error: error.message };
-    const ids = ((data ?? []) as { id: string; stock_quantity: number }[])
-      .filter((row) => row.stock_quantity > 0)
-      .map((row) => row.id);
-    lowStockIds = ids;
-    if (ids.length === 0) {
-      return { products: [], total: 0, page, pageSize, error: null };
+  try {
+    const where: string[] = [];
+    const values: unknown[] = [];
+    if (params.search) {
+      const term = sanitizeForPostgrest(params.search);
+      if (term) { where.push("p.name LIKE ?"); values.push(likeTerm(term)); }
     }
+    if (params.categoryId) { where.push("p.category_id = ?"); values.push(params.categoryId); }
+    if (params.active === "active") where.push("p.is_active = 1");
+    if (params.active === "inactive") where.push("p.is_active = 0");
+    if (params.stock === "out") where.push("p.stock_quantity <= 0");
+    if (params.stock === "in_stock") where.push("p.stock_quantity > 0");
+    // "low" = in stock but at/below the global threshold (the old RPC path capped this list at 1000 rows; no cap here).
+    if (params.stock === "low") where.push(`p.stock_quantity > 0 AND p.stock_quantity <= ${LOW_STOCK_THRESHOLD}`);
+    const clause = where.length ? `WHERE ${where.join(" AND ")}` : "";
+
+    const [rows, total] = await Promise.all([
+      db.query<Record<string, unknown>>(`${PRODUCT_SELECT} ${clause} ORDER BY ${sortColumn} ${sortDir}, p.id LIMIT ? OFFSET ?`, [...values, pageSize, (page - 1) * pageSize]),
+      db.queryOne<{ n: string | number }>(`SELECT COUNT(*) AS n FROM products p ${clause}`, values),
+    ]);
+
+    return { products: normalizeRows<ProductRow>(rows).map(mapProductRow), total: Number(total?.n ?? 0), page, pageSize, error: null };
+  } catch (error) {
+    return { products: [], total: 0, page, pageSize, error: msg(error) };
   }
-
-  let query = supabase.from("products").select(PRODUCT_SELECT, { count: "exact" });
-
-  if (params.search) {
-    const term = sanitizeForPostgrest(params.search);
-    if (term) query = query.ilike("name", `%${term}%`);
-  }
-  if (params.categoryId) query = query.eq("category_id", params.categoryId);
-  if (params.active === "active") query = query.eq("is_active", true);
-  if (params.active === "inactive") query = query.eq("is_active", false);
-  if (params.stock === "out") query = query.lte("stock_quantity", 0);
-  if (params.stock === "in_stock") query = query.gt("stock_quantity", 0);
-  if (lowStockIds) query = query.in("id", lowStockIds);
-
-  const from = (page - 1) * pageSize;
-  const to = from + pageSize - 1;
-  query = query.order(sortBy, { ascending: sortDir === "asc" }).range(from, to);
-
-  const { data, error, count } = await query;
-  if (error) return { products: [], total: 0, page, pageSize, error: error.message };
-
-  return {
-    products: ((data ?? []) as unknown as ProductRow[]).map(mapProductRow),
-    total: count ?? 0,
-    page,
-    pageSize,
-    error: null,
-  };
 }
 
 // Header counts for the products page: the storefront only lists active
 // products, so the admin total (which includes inactive ones) can look larger.
-export async function getAdminProductCounts(supabase: SupabaseClient): Promise<{ active: number; inactive: number }> {
-  const [active, inactive] = await Promise.all([
-    supabase.from("products").select("id", { count: "exact", head: true }).eq("is_active", true),
-    supabase.from("products").select("id", { count: "exact", head: true }).eq("is_active", false),
-  ]);
-  return { active: active.count ?? 0, inactive: inactive.count ?? 0 };
+export async function getAdminProductCounts(): Promise<{ active: number; inactive: number }> {
+  try {
+    const row = await db.queryOne<{ active: string | number | null; inactive: string | number | null }>(
+      "SELECT SUM(is_active = 1) AS active, SUM(is_active = 0) AS inactive FROM products");
+    return { active: Number(row?.active ?? 0), inactive: Number(row?.inactive ?? 0) };
+  } catch {
+    return { active: 0, inactive: 0 };
+  }
 }
 
-export async function getAdminProductById(supabase: SupabaseClient, id: string): Promise<AdminProduct | null> {
-  const { data, error } = await supabase.from("products").select(PRODUCT_SELECT).eq("id", id).maybeSingle();
-  if (error || !data) return null;
-  return mapProductRow(data as unknown as ProductRow);
+export async function getAdminProductById(id: string): Promise<AdminProduct | null> {
+  if (!UUID_RE.test(id)) return null;
+  try {
+    const row = await db.queryOne<Record<string, unknown>>(`${PRODUCT_SELECT} WHERE p.id = ?`, [id]);
+    return row ? mapProductRow(normalizeRow<ProductRow>(row)) : null;
+  } catch {
+    return null;
+  }
 }
 
-export async function getCategoryOptions(supabase: SupabaseClient): Promise<CategoryTreeOption[]> {
-  const { data } = await supabase.from("categories").select("id, name, parent_id").order("name", { ascending: true });
-  return (data ?? []) as CategoryTreeOption[];
+export async function getCategoryOptions(): Promise<CategoryTreeOption[]> {
+  try {
+    return await db.query<CategoryTreeOption>("SELECT id, name, parent_id FROM categories ORDER BY name ASC");
+  } catch {
+    return [];
+  }
 }
 
-export async function getSupplierOptions(supabase: SupabaseClient): Promise<ProductOption[]> {
-  const { data } = await supabase.from("suppliers").select("id, name").order("name", { ascending: true });
-  return (data ?? []) as ProductOption[];
+export async function getSupplierOptions(): Promise<ProductOption[]> {
+  try {
+    return await db.query<ProductOption>("SELECT id, name FROM suppliers ORDER BY name ASC");
+  } catch {
+    return [];
+  }
 }
 
-export async function getProductOptions(supabase: SupabaseClient): Promise<ProductOption[]> {
-  const { data } = await fetchAllRows<ProductOption>((from, to) => supabase.from("products").select("id, name").order("name", { ascending: true }).order("id", { ascending: true }).range(from, to));
-  return data ?? [];
+export async function getProductOptions(): Promise<ProductOption[]> {
+  try {
+    return await db.query<ProductOption>("SELECT id, name FROM products ORDER BY name ASC, id ASC");
+  } catch {
+    return [];
+  }
 }
 
-export type ProductPricedOption = { id: string; name: string; selling_price: number; stock_quantity: number; image_url: string | null };
+export type ProductPricedOption = { id: string; name: string; selling_price: number; stock_quantity: number; image_url: string | null; colors: { id: string; name: string; image_url: string | null }[] };
 
 // Only active products — this backs the manual/social order form's product
 // picker. Out-of-stock ones are deliberately still included: an order can be
-// placed regardless (see 20261008030000_allow_ordering_when_out_of_stock.sql),
-// since the admin may know real stock exists even when the recorded count
-// hasn't caught up yet.
-export async function getActiveProductOptions(supabase: SupabaseClient): Promise<ProductPricedOption[]> {
-  const { data } = await fetchAllRows<{ id: string; name: string; selling_price: number; stock_quantity: number; image_url: string | null }>((from, to) =>
-    supabase
-      .from("products")
-      .select("id, name, selling_price, stock_quantity, image_url")
-      .eq("is_active", true)
-      .order("name", { ascending: true })
-      .order("id", { ascending: true })
-      .range(from, to),
-  );
-  return (data ?? []).map((row) => ({
-    ...row,
-    selling_price: Number(row.selling_price),
-    stock_quantity: Number(row.stock_quantity),
-  }));
+// placed regardless, since the admin may know real stock exists even when the
+// recorded count hasn't caught up yet.
+export async function getActiveProductOptions(): Promise<ProductPricedOption[]> {
+  try {
+    const rows = await db.query<{ id: string; name: string; selling_price: string; stock_quantity: number; image_url: string | null }>(
+      "SELECT id, name, selling_price, stock_quantity, image_url FROM products WHERE is_active = 1 ORDER BY name ASC, id ASC");
+    const colors = rows.length ? await db.query<{ id: string; product_id: string; name: string; image_url: string | null }>(
+      `SELECT id, product_id, name, image_url FROM product_colors WHERE product_id IN (${marks(rows.length)}) ORDER BY sort_order ASC, id ASC`, rows.map((row) => row.id)) : [];
+    const colorsByProduct = new Map<string, typeof colors>();
+    for (const color of colors) colorsByProduct.set(color.product_id, [...(colorsByProduct.get(color.product_id) ?? []), color]);
+    return rows.map((row) => ({ ...row, selling_price: Number(row.selling_price), stock_quantity: Number(row.stock_quantity), colors: (colorsByProduct.get(row.id) ?? []).map(({ id, name, image_url }) => ({ id, name, image_url })) }));
+  } catch {
+    return [];
+  }
 }
 
 // A color of one product. `id` is present for a color that already exists
@@ -210,7 +209,7 @@ export async function getActiveProductOptions(supabase: SupabaseClient): Promise
 // images[] its additional ones, same convention as the product itself.
 export type ProductColorInput = { id?: string; name: string; image_url: string; images: string[]; videos: string[] };
 export type ProductSizeInput = { id?: string; label: string };
-export type ProductSupplierInput = { supplier_id: string; purchase_price: number };
+export type ProductSupplierInput = { supplier_id: string; purchase_price: number; supplier_sku?: string | null };
 
 export type ProductInput = {
   name: string;
@@ -234,84 +233,100 @@ export type ProductInput = {
 // Ids assigned to the colors / sizes after a save, in the order they were sent.
 export type SavedOptionIds = { colorIds: string[]; sizeIds: string[] };
 
-export const MAX_PURCHASE_PRICE = 9_999_999.99;
-
-const OPTION_ERROR_MESSAGES: Record<string, string> = {
-  INVALID_PRODUCT: "المنتج غير موجود.",
-  INVALID_COLOR_NAME: "اسم اللون مطلوب (حتى 60 حرفًا).",
-  DUPLICATE_COLOR_NAME: "لا يمكن تكرار اسم اللون لنفس المنتج.",
-  INVALID_SIZE_LABEL: "اسم المقاس مطلوب (حتى 30 حرفًا).",
-  DUPLICATE_SIZE_LABEL: "لا يمكن تكرار المقاس لنفس المنتج.",
-  SIZES_REQUIRED: "أضف مقاسًا واحدًا على الأقل أو اختر «لا» لخيار المقاسات.",
-  INVALID_SUPPLIER: "أحد الموردين المحددين غير موجود.",
-  DUPLICATE_SUPPLIER: "لا يمكن ربط نفس المورد بالمنتج أكثر من مرة.",
-  INVALID_PURCHASE_PRICE: "سعر الشراء من المورد غير صالح.",
-};
-
-function optionErrorMessage(message: string): string {
-  return OPTION_ERROR_MESSAGES[message.split(":", 1)[0]] ?? message;
-}
-
-// Server-side check of the colors / sizes / suppliers part of a product. The
-// form validates the same rules for fast feedback, but this is the one that
-// counts — the browser is never trusted.
-export function validateProductOptions(input: ProductInput): string | null {
-  const colorNames = new Set<string>();
-  for (const color of input.colors) {
-    const name = color.name.trim();
-    if (!name || name.length > 60) return OPTION_ERROR_MESSAGES.INVALID_COLOR_NAME;
-    if (colorNames.has(name.toLowerCase())) return OPTION_ERROR_MESSAGES.DUPLICATE_COLOR_NAME;
-    colorNames.add(name.toLowerCase());
-  }
-
-  if (input.has_sizes) {
-    if (input.sizes.length === 0) return OPTION_ERROR_MESSAGES.SIZES_REQUIRED;
-    const labels = new Set<string>();
-    for (const size of input.sizes) {
-      const label = size.label.trim();
-      if (!label || label.length > 30) return OPTION_ERROR_MESSAGES.INVALID_SIZE_LABEL;
-      if (labels.has(label.toLowerCase())) return OPTION_ERROR_MESSAGES.DUPLICATE_SIZE_LABEL;
-      labels.add(label.toLowerCase());
-    }
-  }
-
-  const supplierIds = new Set<string>();
-  for (const supplier of input.suppliers) {
-    if (!supplier.supplier_id) return OPTION_ERROR_MESSAGES.INVALID_SUPPLIER;
-    if (supplierIds.has(supplier.supplier_id)) return OPTION_ERROR_MESSAGES.DUPLICATE_SUPPLIER;
-    supplierIds.add(supplier.supplier_id);
-    if (!Number.isFinite(supplier.purchase_price) || supplier.purchase_price < 0 || supplier.purchase_price > MAX_PURCHASE_PRICE) {
-      return OPTION_ERROR_MESSAGES.INVALID_PURCHASE_PRICE;
-    }
-  }
-
-  return null;
-}
+export { MAX_PURCHASE_PRICE, OPTION_ERROR_MESSAGES, optionErrorMessage, validateProductOptions } from "@/lib/admin/product-validation";
+import { optionErrorMessage, validateProductOptions } from "@/lib/admin/product-validation";
 
 // Replaces the product's colors, sizes and supplier links in one database
-// transaction (see admin_save_product_options).
-async function saveProductOptions(supabase: SupabaseClient, productId: string, input: ProductInput): Promise<{ ids: SavedOptionIds | null; error: string | null }> {
-  const { data, error } = await supabase.rpc("admin_save_product_options", {
-    p_product_id: productId,
-    p_has_sizes: input.has_sizes,
-    p_colors: input.colors.map((color) => ({
+// transaction — port of the admin_save_product_options RPC (same validation, same codes, same ordering).
+async function saveProductOptions(productId: string, input: ProductInput): Promise<{ ids: SavedOptionIds | null; error: string | null }> {
+  try {
+    if (!Array.isArray(input.colors)) throw new BusinessError("INVALID_COLORS");
+    if (!Array.isArray(input.sizes)) throw new BusinessError("INVALID_SIZES");
+    if (!Array.isArray(input.suppliers)) throw new BusinessError("INVALID_SUPPLIERS");
+    const colors = input.colors.map((color) => ({
       id: color.id ?? null,
       name: color.name.trim(),
       image_url: color.image_url.trim(),
       images: color.images.map((url) => url.trim()).filter(Boolean),
       videos: color.videos.map((url) => url.trim()).filter(Boolean),
-    })),
-    p_sizes: input.has_sizes ? input.sizes.map((size) => ({ id: size.id ?? null, label: size.label.trim() })) : [],
-    p_suppliers: input.suppliers.map((supplier) => ({
+    }));
+    const sizes = input.has_sizes ? input.sizes.map((size) => ({ id: size.id ?? null, label: size.label.trim() })) : [];
+    // Two decimals, matching the DECIMAL columns — avoids float noise like 10.100000000000001.
+    const suppliers = input.suppliers.map((supplier) => ({
       supplier_id: supplier.supplier_id,
-      // Two decimals, matching numeric(12,2) — avoids float noise like 10.100000000000001.
       purchase_price: Math.round(supplier.purchase_price * 100) / 100,
-    })),
-  });
-  if (error) return { ids: null, error: optionErrorMessage(error.message) };
+      supplier_sku: supplier.supplier_sku?.trim() || null,
+    }));
 
-  const result = (data ?? {}) as { color_ids?: string[]; size_ids?: string[] };
-  return { ids: { colorIds: result.color_ids ?? [], sizeIds: result.size_ids ?? [] }, error: null };
+    const ids = await withTransaction(async (tx) => {
+      const exists = await tx.queryOne("SELECT id FROM products WHERE id = ? FOR UPDATE", [productId]); // per-product mutex (was an advisory lock)
+      if (!exists) throw new BusinessError("INVALID_PRODUCT");
+
+      // Colors
+      if (new Set(colors.map((c) => c.name.toLowerCase())).size !== colors.length) throw new BusinessError("DUPLICATE_COLOR_NAME");
+      const colorIds: string[] = [];
+      for (const [pos, color] of colors.entries()) {
+        if (!color.name || [...color.name].length > 60) throw new BusinessError("INVALID_COLOR_NAME");
+        const existing = color.id && UUID_RE.test(color.id)
+          ? await tx.queryOne<{ id: string }>("SELECT id FROM product_colors WHERE id = ? AND product_id = ?", [color.id, productId])
+          : null;
+        const imageUrl = color.image_url || null;
+        if (existing) {
+          await tx.execute("UPDATE product_colors SET name = ?, image_url = ?, images = ?, videos = ?, sort_order = ? WHERE id = ?",
+            [color.name, imageUrl, JSON.stringify(color.images), JSON.stringify(color.videos), pos, existing.id]);
+          colorIds.push(existing.id);
+        } else {
+          const id = newId();
+          await tx.execute("INSERT INTO product_colors (id, product_id, name, image_url, images, videos, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [id, productId, color.name, imageUrl, JSON.stringify(color.images), JSON.stringify(color.videos), pos]);
+          colorIds.push(id);
+        }
+      }
+      await tx.execute(colorIds.length ? `DELETE FROM product_colors WHERE product_id = ? AND id NOT IN (${marks(colorIds.length)})` : "DELETE FROM product_colors WHERE product_id = ?", [productId, ...colorIds]);
+
+      // Sizes
+      await tx.execute("UPDATE products SET has_sizes = ? WHERE id = ?", [input.has_sizes ? 1 : 0, productId]);
+      if (input.has_sizes && sizes.length === 0) throw new BusinessError("SIZES_REQUIRED");
+      if (new Set(sizes.map((x) => x.label.toLowerCase())).size !== sizes.length) throw new BusinessError("DUPLICATE_SIZE_LABEL");
+      const sizeIds: string[] = [];
+      for (const [pos, size] of sizes.entries()) {
+        if (!size.label || [...size.label].length > 30) throw new BusinessError("INVALID_SIZE_LABEL");
+        const existing = size.id && UUID_RE.test(size.id)
+          ? await tx.queryOne<{ id: string }>("SELECT id FROM product_sizes WHERE id = ? AND product_id = ?", [size.id, productId])
+          : null;
+        if (existing) {
+          await tx.execute("UPDATE product_sizes SET label = ?, sort_order = ? WHERE id = ?", [size.label, pos, existing.id]);
+          sizeIds.push(existing.id);
+        } else {
+          const id = newId();
+          await tx.execute("INSERT INTO product_sizes (id, product_id, label, sort_order) VALUES (?, ?, ?, ?)", [id, productId, size.label, pos]);
+          sizeIds.push(id);
+        }
+      }
+      await tx.execute(sizeIds.length ? `DELETE FROM product_sizes WHERE product_id = ? AND id NOT IN (${marks(sizeIds.length)})` : "DELETE FROM product_sizes WHERE product_id = ?", [productId, ...sizeIds]);
+
+      // Suppliers
+      if (new Set(suppliers.map((x) => x.supplier_id)).size !== suppliers.length) throw new BusinessError("DUPLICATE_SUPPLIER");
+      const keep: string[] = [];
+      for (const supplier of suppliers) {
+        const found = UUID_RE.test(supplier.supplier_id) ? await tx.queryOne("SELECT id FROM suppliers WHERE id = ?", [supplier.supplier_id]) : null;
+        if (!found) throw new BusinessError("INVALID_SUPPLIER");
+        if (!Number.isFinite(supplier.purchase_price) || supplier.purchase_price < 0 || supplier.purchase_price >= 10000000000) throw new BusinessError("INVALID_PURCHASE_PRICE");
+        await tx.execute(
+          `INSERT INTO supplier_products (id, supplier_id, product_id, purchase_price, supplier_sku) VALUES (?, ?, ?, ?, ?)
+           ON DUPLICATE KEY UPDATE purchase_price = VALUES(purchase_price), supplier_sku = VALUES(supplier_sku)`,
+          [newId(), supplier.supplier_id, productId, fromCents(toCents(supplier.purchase_price)), supplier.supplier_sku]);
+        keep.push(supplier.supplier_id);
+      }
+      // Only the association goes; the supplier and any purchase history stay.
+      await tx.execute(keep.length ? `DELETE FROM supplier_products WHERE product_id = ? AND supplier_id NOT IN (${marks(keep.length)})` : "DELETE FROM supplier_products WHERE product_id = ?", [productId, ...keep]);
+
+      return { colorIds, sizeIds };
+    });
+    return { ids, error: null };
+  } catch (error) {
+    return { ids: null, error: optionErrorMessage(msg(error)) };
+  }
 }
 
 export type ProductOptions = {
@@ -320,27 +335,27 @@ export type ProductOptions = {
   suppliers: ProductSupplierInput[];
 };
 
-export async function getAdminProductOptions(supabase: SupabaseClient, productId: string): Promise<ProductOptions> {
-  const [colors, sizes, suppliers] = await Promise.all([
-    supabase.from("product_colors").select("id, name, image_url, images, videos").eq("product_id", productId).order("sort_order", { ascending: true }),
-    supabase.from("product_sizes").select("id, label").eq("product_id", productId).order("sort_order", { ascending: true }),
-    supabase.from("supplier_products").select("supplier_id, purchase_price").eq("product_id", productId).order("created_at", { ascending: true }),
-  ]);
-
-  return {
-    colors: ((colors.data ?? []) as { id: string; name: string; image_url: string | null; images: string[] | null; videos: string[] | null }[]).map((row) => ({
-      id: row.id,
-      name: row.name,
-      image_url: row.image_url ?? "",
-      images: row.images ?? [],
-      videos: row.videos ?? [],
-    })),
-    sizes: ((sizes.data ?? []) as { id: string; label: string }[]).map((row) => ({ id: row.id, label: row.label })),
-    suppliers: ((suppliers.data ?? []) as { supplier_id: string; purchase_price: number }[]).map((row) => ({
-      supplier_id: row.supplier_id,
-      purchase_price: Number(row.purchase_price),
-    })),
-  };
+export async function getAdminProductOptions(productId: string): Promise<ProductOptions> {
+  try {
+    const [colors, sizes, suppliers] = await Promise.all([
+      db.query<Record<string, unknown>>("SELECT id, name, image_url, images, videos FROM product_colors WHERE product_id = ? ORDER BY sort_order ASC, id", [productId]),
+      db.query<{ id: string; label: string }>("SELECT id, label FROM product_sizes WHERE product_id = ? ORDER BY sort_order ASC, id", [productId]),
+      db.query<{ supplier_id: string; purchase_price: string; supplier_sku: string | null }>("SELECT supplier_id, purchase_price, supplier_sku FROM supplier_products WHERE product_id = ? ORDER BY created_at ASC, id", [productId]),
+    ]);
+    return {
+      colors: normalizeRows<{ id: string; name: string; image_url: string | null; images: string[] | null; videos: string[] | null }>(colors).map((row) => ({
+        id: row.id,
+        name: row.name,
+        image_url: row.image_url ?? "",
+        images: row.images ?? [],
+        videos: row.videos ?? [],
+      })),
+      sizes: sizes.map((row) => ({ id: row.id, label: row.label })),
+      suppliers: suppliers.map((row) => ({ supplier_id: row.supplier_id, purchase_price: Number(row.purchase_price), supplier_sku: row.supplier_sku })),
+    };
+  } catch {
+    return { colors: [], sizes: [], suppliers: [] };
+  }
 }
 
 // stock_quantity is intentionally NOT part of this input — it's never set
@@ -357,79 +372,67 @@ export async function getAdminProductOptions(supabase: SupabaseClient, productId
 // Colors, sizes and supplier links are saved right after the product row, in
 // a single transaction of their own. If that fails on create, the
 // just-inserted product is removed again so no half-saved product is left.
-export async function createProduct(supabase: SupabaseClient, input: ProductInput): Promise<{ id: string | null; error: string | null; optionIds?: SavedOptionIds }> {
+export async function createProduct(input: ProductInput): Promise<{ id: string | null; error: string | null; optionIds?: SavedOptionIds }> {
   const invalid = validateProductOptions(input);
   if (invalid) return { id: null, error: invalid };
 
-  const { data, error } = await supabase
-    .from("products")
-    .insert({
-      name: input.name,
-      description: input.description || null,
-      category_id: input.category_id,
-      purchase_price: input.purchase_price,
-      selling_price: input.selling_price,
-      original_price: input.original_price,
-      stock_quantity: 0,
-      image_url: input.image_url || null,
-      images: input.images,
-      videos: input.videos,
-      is_active: input.is_active,
-      is_best_seller: input.is_best_seller,
-      best_seller_order: input.best_seller_order,
-    })
-    .select("id")
-    .single();
+  const id = newId();
+  try {
+    await db.execute(
+      `INSERT INTO products (id, name, description, category_id, purchase_price, selling_price, original_price, stock_quantity, image_url, images, videos,
+                             is_active, is_best_seller, best_seller_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)`,
+      [id, input.name, input.description || null, input.category_id, money(input.purchase_price), money(input.selling_price), money(input.original_price),
+        input.image_url || null, JSON.stringify(input.images), JSON.stringify(input.videos), input.is_active ? 1 : 0, input.is_best_seller ? 1 : 0, input.best_seller_order]);
+  } catch (error) {
+    return { id: null, error: msg(error) };
+  }
 
-  if (error) return { id: null, error: error.message };
-  const id = data.id as string;
-
-  const saved = await saveProductOptions(supabase, id, input);
+  const saved = await saveProductOptions(id, input);
   if (saved.error) {
-    await supabase.from("products").delete().eq("id", id);
+    await db.execute("DELETE FROM products WHERE id = ?", [id]).catch(() => undefined);
     return { id: null, error: saved.error };
   }
   return { id, error: null, optionIds: saved.ids ?? undefined };
 }
 
-export async function updateProduct(supabase: SupabaseClient, id: string, input: ProductInput): Promise<{ error: string | null; optionIds?: SavedOptionIds }> {
+export async function updateProduct(id: string, input: ProductInput): Promise<{ error: string | null; optionIds?: SavedOptionIds }> {
   const invalid = validateProductOptions(input);
   if (invalid) return { error: invalid };
 
-  const { error } = await supabase
-    .from("products")
-    .update({
-      name: input.name,
-      description: input.description || null,
-      category_id: input.category_id,
-      purchase_price: input.purchase_price,
-      selling_price: input.selling_price,
-      original_price: input.original_price,
-      image_url: input.image_url || null,
-      images: input.images,
-      videos: input.videos,
-      is_active: input.is_active,
-      is_best_seller: input.is_best_seller,
-      best_seller_order: input.best_seller_order,
-    })
-    .eq("id", id);
-  if (error) return { error: error.message };
+  try {
+    await db.execute(
+      `UPDATE products SET name = ?, description = ?, category_id = ?, purchase_price = ?, selling_price = ?, original_price = ?, image_url = ?, images = ?, videos = ?,
+              is_active = ?, is_best_seller = ?, best_seller_order = ?, updated_at = CURRENT_TIMESTAMP(3) WHERE id = ?`,
+      [input.name, input.description || null, input.category_id, money(input.purchase_price), money(input.selling_price), money(input.original_price),
+        input.image_url || null, JSON.stringify(input.images), JSON.stringify(input.videos), input.is_active ? 1 : 0, input.is_best_seller ? 1 : 0, input.best_seller_order, id]);
+  } catch (error) {
+    return { error: msg(error) };
+  }
 
-  const saved = await saveProductOptions(supabase, id, input);
+  const saved = await saveProductOptions(id, input);
   if (saved.error) return { error: saved.error };
   return { error: null, optionIds: saved.ids ?? undefined };
 }
 
-export async function setProductActive(supabase: SupabaseClient, id: string, isActive: boolean): Promise<{ error: string | null }> {
-  const { error } = await supabase.from("products").update({ is_active: isActive }).eq("id", id);
-  return { error: error?.message ?? null };
+export async function setProductActive(id: string, isActive: boolean): Promise<{ error: string | null }> {
+  try {
+    await db.execute("UPDATE products SET is_active = ?, updated_at = CURRENT_TIMESTAMP(3) WHERE id = ?", [isActive ? 1 : 0, id]);
+    return { error: null };
+  } catch (error) {
+    return { error: msg(error) };
+  }
 }
 
 // Backs the Inventory page's manual recount — directly overwrites
 // stock_quantity instead of crediting/debiting it, for correcting the count
 // to match a physical stock-take.
-export async function setProductStock(supabase: SupabaseClient, id: string, quantity: number): Promise<{ error: string | null }> {
+export async function setProductStock(id: string, quantity: number): Promise<{ error: string | null }> {
   if (!Number.isInteger(quantity) || quantity < 0) return { error: "Quantity must be a non-negative whole number." };
-  const { error } = await supabase.from("products").update({ stock_quantity: quantity }).eq("id", id);
-  return { error: error?.message ?? null };
+  try {
+    await db.execute("UPDATE products SET stock_quantity = ?, updated_at = CURRENT_TIMESTAMP(3) WHERE id = ?", [quantity, id]);
+    return { error: null };
+  } catch (error) {
+    return { error: msg(error) };
+  }
 }

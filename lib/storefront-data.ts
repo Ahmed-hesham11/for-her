@@ -78,6 +78,14 @@ export function productMatchesNames(product: Product, names: string[] | null): b
   return names.some((name) => name.toLowerCase() === product.category.toLowerCase());
 }
 
+// Products shown on a fixed collection route such as /accessories: the category itself plus its direct children, the same
+// rule resolveCategoryProductIds uses for the /products filter. Before this, only products filed directly under the parent
+// matched, so a parent whose products all sit in sub-categories (Accessories -> Necklace, Ring, ...) showed an empty page.
+export function categoryRouteProducts(products: Product[], categories: Category[], category: Category): Product[] {
+  const names = new Set([category.name, ...categories.filter((item) => item.parentId === category.id).map((item) => item.name)].map((name) => name.toLowerCase()));
+  return products.filter((product) => names.has(product.category.toLowerCase()));
+}
+
 export const navItems = [
   "Home",
   "Categories",

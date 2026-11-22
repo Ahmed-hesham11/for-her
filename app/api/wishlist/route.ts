@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { db, isDuplicateEntry } from "@/lib/db";
+import { marks, newId, normalizeRow } from "@/lib/db/rows";
 
 const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=80";
-const PRODUCT_FIELDS = "id, name, selling_price, original_price, image_url, category_id, description, stock_quantity, has_sizes, product_colors(id, name, image_url, sort_order)";
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type ProductRow = {
   id: string;
@@ -40,29 +41,35 @@ function mapProductRow(row: ProductRow, categoryNames: Map<string, string>) {
 }
 
 async function loadWishlistItems(userId: string) {
-  if (!supabaseAdmin) return [];
+  // Ownership: always scoped to the caller's user_id.
+  const rows = await db.query<{ product_id: string }>("SELECT product_id FROM wishlists WHERE user_id = ? ORDER BY created_at DESC, id", [userId]);
+  if (rows.length === 0) return [];
 
-  const { data: rows } = await supabaseAdmin
-    .from("wishlists")
-    .select("product_id")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false });
-
-  if (!rows || rows.length === 0) return [];
-
-  const productIds = rows.map((row) => row.product_id as string);
-  const [{ data: productRows }, { data: categoryRows }] = await Promise.all([
-    supabaseAdmin.from("products").select(PRODUCT_FIELDS).in("id", productIds),
-    supabaseAdmin.from("categories").select("id, name"),
+  const productIds = rows.map((row) => row.product_id);
+  const [productRows, colorRows, categoryRows] = await Promise.all([
+    db.query<Record<string, unknown>>(
+      `SELECT id, name, selling_price, original_price, image_url, category_id, description, stock_quantity, has_sizes
+         FROM products WHERE id IN (${marks(productIds.length)})`, productIds),
+    db.query<{ id: string; product_id: string; name: string; image_url: string | null; sort_order: number }>(
+      `SELECT id, product_id, name, image_url, sort_order FROM product_colors WHERE product_id IN (${marks(productIds.length)})`, productIds),
+    db.query<{ id: string; name: string }>("SELECT id, name FROM categories"),
   ]);
 
-  const categoryNames = new Map((categoryRows ?? []).map((category) => [String(category.id), category.name as string]));
-  const productMap = new Map((productRows ?? []).map((row) => [String(row.id), row as ProductRow]));
+  const categoryNames = new Map(categoryRows.map((category) => [String(category.id), category.name]));
+  const colorsByProduct = new Map<string, ProductRow["product_colors"]>();
+  for (const color of colorRows) {
+    const list = colorsByProduct.get(String(color.product_id)) ?? [];
+    list.push({ id: color.id, name: color.name, image_url: color.image_url, sort_order: Number(color.sort_order) });
+    colorsByProduct.set(String(color.product_id), list);
+  }
+  const productMap = new Map(productRows.map((row) => {
+    const normalized = normalizeRow<ProductRow>(row);
+    normalized.product_colors = colorsByProduct.get(String(normalized.id)) ?? [];
+    return [String(normalized.id), normalized] as const;
+  }));
 
-  // Keep the wishlist's most-recently-added-first order — `in()` doesn't
-  // preserve it. A product missing from productMap was deleted or
-  // deactivated after being wishlisted — drop it rather than showing stale
-  // data, same handling as before.
+  // Keep the wishlist's most-recently-added-first order. A product missing from productMap was deleted
+  // after being wishlisted — drop it rather than showing stale data, same handling as before.
   return productIds
     .map((id) => {
       const row = productMap.get(id);
@@ -79,17 +86,24 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
-  if (!user || !supabaseAdmin) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
   const body = await request.json().catch(() => null);
   const productId = typeof body?.product_id === "string" ? body.product_id : "";
   if (!productId) return NextResponse.json({ error: "product_id is required." }, { status: 400 });
 
-  const { error } = await supabaseAdmin.from("wishlists").insert({ user_id: user.id, product_id: productId });
-  // 23505 = unique_violation: another click/tab already added this product.
-  // The row exists exactly as intended, so this isn't a failure.
-  if (error && error.code !== "23505") {
-    return NextResponse.json({ error: "Unable to add this item to your wishlist right now." }, { status: 500 });
+  // A malformed id or a product that does not exist is a client error, not a server failure.
+  if (!UUID_PATTERN.test(productId)) return NextResponse.json({ error: "Invalid product." }, { status: 400 });
+  const exists = await db.queryOne("SELECT id FROM products WHERE id = ?", [productId]).catch(() => undefined);
+  if (exists === null) return NextResponse.json({ error: "This product is no longer available." }, { status: 400 });
+
+  try {
+    await db.execute("INSERT INTO wishlists (id, user_id, product_id) VALUES (?, ?, ?)", [newId(), user.id, productId]);
+  } catch (error) {
+    // Duplicate key: another click/tab already added this product. The row exists exactly as intended, so this isn't a failure.
+    if (!isDuplicateEntry(error)) {
+      return NextResponse.json({ error: "Unable to add this item to your wishlist right now." }, { status: 500 });
+    }
   }
 
   return NextResponse.json({ items: await loadWishlistItems(user.id) });
@@ -97,13 +111,16 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   const user = await getCurrentUser();
-  if (!user || !supabaseAdmin) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
   const productId = new URL(request.url).searchParams.get("product_id");
   if (!productId) return NextResponse.json({ error: "product_id is required." }, { status: 400 });
 
-  const { error } = await supabaseAdmin.from("wishlists").delete().eq("user_id", user.id).eq("product_id", productId);
-  if (error) return NextResponse.json({ error: "Unable to remove this item from your wishlist right now." }, { status: 500 });
+  try {
+    await db.execute("DELETE FROM wishlists WHERE user_id = ? AND product_id = ?", [user.id, productId]);
+  } catch {
+    return NextResponse.json({ error: "Unable to remove this item from your wishlist right now." }, { status: 500 });
+  }
 
   return NextResponse.json({ items: await loadWishlistItems(user.id) });
 }

@@ -1,9 +1,8 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { BusinessError, db, withTransaction } from "@/lib/db";
+import { fromCents, likeTerm, marks, newId, normalizeRow, normalizeRows, toCents } from "@/lib/db/rows";
 import { sanitizeForPostgrest } from "@/lib/search";
-import { fetchAllRows } from "@/lib/supabase-paging";
 
-export const ORDER_STATUSES = ["pending", "processing", "shipped", "delivered", "cancelled"] as const;
-export const PAYMENT_STATUSES = ["pending", "paid", "failed", "refunded"] as const;
+export { ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/admin/order-constants";
 
 export type AdminOrderListItem = {
   id: string;
@@ -74,167 +73,158 @@ export type OrderListResult = {
   error: string | null;
 };
 
-const ORDER_SELECT = "id, order_number, customer_name, phone_1, governorate, created_at, subtotal, discount, shipping_fee, total_amount, payment_method, payment_status, status, confirmed, printed, source";
+const ORDER_FIELDS = "o.id, o.order_number, o.customer_name, o.phone_1, o.governorate, o.created_at, o.subtotal, o.discount, o.shipping_fee, o.total_amount, o.payment_method, o.payment_status, o.status, o.confirmed, o.printed, o.source";
+const msg = (error: unknown) => (error instanceof Error ? error.message : "DB_ERROR");
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// "2026-11-01" or an ISO timestamp -> "2026-11-01 00:00:00" (UTC), mirroring how PostgREST compared a bare date.
+const dayStart = (value: string) => `${value.slice(0, 10)} 00:00:00`;
 
-export async function getAdminOrders(supabase: SupabaseClient, params: OrderListParams = {}): Promise<OrderListResult> {
+export async function getAdminOrders(params: OrderListParams = {}): Promise<OrderListResult> {
   const page = Math.max(1, params.page ?? 1);
   const pageSize = params.pageSize ?? 20;
 
-  let categoryOrderIds: string[] | null = null;
-  if (params.categoryId) {
-    const { data, error } = await fetchAllRows<{ order_id: string }>((from, to) =>
-      supabase
-        .from("order_items")
-        .select("order_id, products!inner(category_id)")
-        .eq("products.category_id", params.categoryId)
-        .order("id", { ascending: true })
-        .range(from, to),
-    );
-    if (error) return { orders: [], total: 0, page, pageSize, error: error.message };
-    categoryOrderIds = [...new Set((data ?? []).map((row) => row.order_id))];
-    if (categoryOrderIds.length === 0) {
-      return { orders: [], total: 0, page, pageSize, error: null };
+  try {
+    const where: string[] = [];
+    const values: unknown[] = [];
+
+    if (params.categoryId) {
+      where.push("o.id IN (SELECT oi.order_id FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE p.category_id = ?)");
+      values.push(params.categoryId);
     }
-  }
-
-  let query = supabase.from("orders").select(ORDER_SELECT, { count: "exact" });
-
-  if (categoryOrderIds) query = query.in("id", categoryOrderIds);
-
-  if (params.search) {
-    // Order numbers are displayed as "#1001", so accept the leading "#" too.
-    const term = sanitizeForPostgrest(params.search.replace(/^\s*#/, ""));
-    if (term) {
-      const numeric = Number(term);
-      if (Number.isInteger(numeric)) {
-        query = query.or(`customer_name.ilike.%${term}%,phone_1.ilike.%${term}%,order_number.eq.${numeric}`);
-      } else {
-        query = query.or(`customer_name.ilike.%${term}%,phone_1.ilike.%${term}%`);
+    if (params.search) {
+      // Order numbers are displayed as "#1001", so accept the leading "#" too.
+      const term = sanitizeForPostgrest(params.search.replace(/^\s*#/, ""));
+      if (term) {
+        const numeric = Number(term);
+        const like = likeTerm(term);
+        if (Number.isInteger(numeric)) { where.push("(o.customer_name LIKE ? OR o.phone_1 LIKE ? OR o.order_number = ?)"); values.push(like, like, numeric); }
+        else { where.push("(o.customer_name LIKE ? OR o.phone_1 LIKE ?)"); values.push(like, like); }
       }
     }
-  }
-  if (params.status) query = query.eq("status", params.status);
-  if (params.paymentStatus) query = query.eq("payment_status", params.paymentStatus);
-  if (params.dateFrom) query = query.gte("created_at", params.dateFrom);
-  if (params.dateTo) query = query.lte("created_at", `${params.dateTo}T23:59:59`);
+    if (params.status) { where.push("o.status = ?"); values.push(params.status); }
+    if (params.paymentStatus) { where.push("o.payment_status = ?"); values.push(params.paymentStatus); }
+    if (params.dateFrom) { where.push("o.created_at >= ?"); values.push(dayStart(params.dateFrom)); }
+    if (params.dateTo) { where.push("o.created_at <= ?"); values.push(`${params.dateTo.slice(0, 10)} 23:59:59.999`); }
+    const clause = where.length ? `WHERE ${where.join(" AND ")}` : "";
+    const dir = params.sortDir === "asc" ? "ASC" : "DESC";
 
-  const from = (page - 1) * pageSize;
-  const to = from + pageSize - 1;
-  query = query.order("created_at", { ascending: params.sortDir === "asc" }).range(from, to);
+    const [rows, total] = await Promise.all([
+      db.query<Record<string, unknown>>(
+        `SELECT ${ORDER_FIELDS} FROM orders o ${clause} ORDER BY o.created_at ${dir}, o.id LIMIT ? OFFSET ?`, [...values, pageSize, (page - 1) * pageSize]),
+      db.queryOne<{ n: string | number }>(`SELECT COUNT(*) AS n FROM orders o ${clause}`, values),
+    ]);
 
-  const { data, error, count } = await query;
-  if (error) return { orders: [], total: 0, page, pageSize, error: error.message };
+    const orders = normalizeRows<AdminOrderListItem>(rows);
+    const orderIds = orders.map((order) => order.id);
 
-  const orders = (data ?? []) as unknown as AdminOrderListItem[];
-  const orderIds = orders.map((order) => order.id);
-
-  const itemCounts = new Map<string, number>();
-  if (orderIds.length > 0) {
-    const { data: itemRows } = await supabase.from("order_items").select("order_id").in("order_id", orderIds);
-    for (const row of (itemRows ?? []) as { order_id: string }[]) {
-      itemCounts.set(row.order_id, (itemCounts.get(row.order_id) ?? 0) + 1);
+    const itemCounts = new Map<string, number>();
+    if (orderIds.length > 0) {
+      const itemRows = await db.query<{ order_id: string; n: string | number }>(
+        `SELECT order_id, COUNT(*) AS n FROM order_items WHERE order_id IN (${marks(orderIds.length)}) GROUP BY order_id`, orderIds);
+      for (const row of itemRows) itemCounts.set(row.order_id, Number(row.n));
     }
-  }
 
-  const orderCountByPhone = new Map<string, number>();
-  const phones = [...new Set(orders.map((order) => order.phone_1).filter(Boolean))];
-  if (phones.length > 0) {
-    const { data: phoneRows } = await supabase.from("orders").select("phone_1").in("phone_1", phones);
-    for (const row of (phoneRows ?? []) as { phone_1: string }[]) {
-      orderCountByPhone.set(row.phone_1, (orderCountByPhone.get(row.phone_1) ?? 0) + 1);
+    const orderCountByPhone = new Map<string, number>();
+    const phones = [...new Set(orders.map((order) => order.phone_1).filter(Boolean))];
+    if (phones.length > 0) {
+      const phoneRows = await db.query<{ phone_1: string; n: string | number }>(
+        `SELECT phone_1, COUNT(*) AS n FROM orders WHERE phone_1 IN (${marks(phones.length)}) GROUP BY phone_1`, phones);
+      for (const row of phoneRows) orderCountByPhone.set(row.phone_1, Number(row.n));
     }
-  }
 
-  return {
-    orders: orders.map((order) => ({
-      ...order,
-      item_count: itemCounts.get(order.id) ?? 0,
-      order_count: orderCountByPhone.get(order.phone_1) ?? 1,
-    })),
-    total: count ?? 0,
-    page,
-    pageSize,
-    error: null,
-  };
+    return {
+      orders: orders.map((order) => ({
+        ...order,
+        item_count: itemCounts.get(order.id) ?? 0,
+        order_count: orderCountByPhone.get(order.phone_1) ?? 1,
+      })),
+      total: Number(total?.n ?? 0),
+      page,
+      pageSize,
+      error: null,
+    };
+  } catch (error) {
+    return { orders: [], total: 0, page, pageSize, error: msg(error) };
+  }
 }
 
-export async function getAdminOrderById(supabase: SupabaseClient, id: string): Promise<{ order: AdminOrderDetail; items: AdminOrderItem[] } | null> {
-  const { data: order, error } = await supabase
-    .from("orders")
-    .select("id, user_id, order_number, customer_name, phone_1, phone_2, governorate, address, created_at, subtotal, discount, shipping_fee, total_amount, payment_method, payment_status, status, confirmed, printed, source, notes")
-    .eq("id", id)
-    .maybeSingle();
+export async function getAdminOrderById(id: string): Promise<{ order: AdminOrderDetail; items: AdminOrderItem[] } | null> {
+  if (!UUID_RE.test(id)) return null;
+  try {
+    const row = await db.queryOne<Record<string, unknown>>(
+      `SELECT o.id, o.user_id, o.order_number, o.customer_name, o.phone_1, o.phone_2, o.governorate, o.address, o.created_at, o.subtotal, o.discount,
+              o.shipping_fee, o.total_amount, o.payment_method, o.payment_status, o.status, o.confirmed, o.printed, o.source, o.notes
+         FROM orders o WHERE o.id = ?`, [id]);
+    if (!row) return null;
+    const order = normalizeRow<AdminOrderDetail & { notes: string | null }>(row);
 
-  if (error || !order) return null;
+    const countRow = await db.queryOne<{ n: string | number }>("SELECT COUNT(*) AS n FROM orders WHERE phone_1 = ?", [order.phone_1]);
 
-  const { count: orderCount } = await supabase
-    .from("orders")
-    .select("id", { count: "exact", head: true })
-    .eq("phone_1", order.phone_1);
+    const itemRows = await db.query<Record<string, unknown>>(
+      `SELECT i.id, i.product_id, i.product_name, i.quantity, i.unit_price, i.total_price, i.image_url, i.color_name, i.size_name,
+              p.image_url AS product_image, c.image_url AS color_image, c.images AS color_images
+         FROM order_items i
+         LEFT JOIN products p ON p.id = i.product_id
+         LEFT JOIN product_colors c ON c.id = i.color_id
+        WHERE i.order_id = ? ORDER BY i.created_at ASC, i.id`, [id]);
 
-  const { data: items } = await supabase
-    .from("order_items")
-    .select("id, product_id, product_name, quantity, unit_price, total_price, image_url, color_name, size_name, products(image_url), product_colors(image_url, images)")
-    .eq("order_id", id)
-    .order("created_at", { ascending: true });
+    // The picture the customer actually chose: the image stored on the line
+    // when the order was placed (the color's image, or a custom line's own),
+    // then the chosen color's current image, and only then the product's main
+    // image. `||` rather than `??` so an empty-string image also falls through.
+    const mappedItems = itemRows.map((raw) => {
+      const item = normalizeRow<Record<string, unknown>>(raw);
+      const colorImages = (item.color_images as string[] | null) ?? null;
+      const image = (item.image_url as string | null) || (item.color_image as string | null) || colorImages?.[0] || (item.product_image as string | null) || null;
+      return {
+        id: item.id as string,
+        product_id: (item.product_id as string | null) ?? null,
+        product_name: item.product_name as string,
+        quantity: Number(item.quantity),
+        unit_price: Number(item.unit_price),
+        total_price: Number(item.total_price),
+        image_url: image,
+        color_name: (item.color_name as string | null) ?? null,
+        size_name: (item.size_name as string | null) ?? null,
+      } satisfies AdminOrderItem;
+    });
 
-  type Joined<T> = T | T[] | null;
-  type ItemRow = Omit<AdminOrderItem, "image_url"> & {
-    image_url: string | null;
-    products: Joined<{ image_url: string | null }>;
-    product_colors: Joined<{ image_url: string | null; images: string[] | null }>;
-  };
-  const first = <T,>(value: Joined<T>) => (Array.isArray(value) ? (value[0] ?? null) : value);
+    // Older rows created before the request_id column existed may still carry
+    // create_secure_order's checkout idempotency marker in notes — never a
+    // real customer note, so it's never worth showing here.
+    const notes = order.notes?.startsWith("checkout-request:") ? null : order.notes;
 
-  // The picture the customer actually chose: the image stored on the line
-  // when the order was placed (the color's image, or a custom line's own),
-  // then the chosen color's current image, and only then the product's main
-  // image. `||` rather than `??` so an empty-string image also falls through.
-  const mappedItems = ((items ?? []) as unknown as ItemRow[]).map(({ products, product_colors, ...item }) => {
-    const color = first(product_colors);
-    const image = item.image_url || color?.image_url || color?.images?.[0] || first(products)?.image_url || null;
-    return { ...item, image_url: image };
-  });
-
-  // Older rows created before the request_id column existed may still carry
-  // create_secure_order's checkout idempotency marker in notes — never a
-  // real customer note, so it's never worth showing here.
-  const notes = order.notes?.startsWith("checkout-request:") ? null : order.notes;
-
-  return {
-    order: { ...order, notes, item_count: mappedItems.length, order_count: orderCount ?? 1 } as AdminOrderDetail,
-    items: mappedItems,
-  };
+    return {
+      order: { ...order, notes, item_count: mappedItems.length, order_count: Number(countRow?.n ?? 1) } as AdminOrderDetail,
+      items: mappedItems,
+    };
+  } catch {
+    return null;
+  }
 }
 
 // Backs the bulk print page (/admin/orders/print?ids=...) — one call per
 // selected order is simple and fine at this store's order volume; results
 // come back in the same order as the requested ids (missing/invalid ids are
 // just dropped) so the printed sheets match what the admin selected.
-export async function getAdminOrdersByIds(supabase: SupabaseClient, ids: string[]): Promise<{ order: AdminOrderDetail; items: AdminOrderItem[] }[]> {
-  const results = await Promise.all(ids.map((id) => getAdminOrderById(supabase, id)));
+export async function getAdminOrdersByIds(ids: string[]): Promise<{ order: AdminOrderDetail; items: AdminOrderItem[] }[]> {
+  const results = await Promise.all(ids.map((id) => getAdminOrderById(id)));
   return results.filter((result): result is { order: AdminOrderDetail; items: AdminOrderItem[] } => result !== null);
 }
 
-export async function updateOrderStatus(supabase: SupabaseClient, id: string, status: string): Promise<{ error: string | null }> {
-  const { error } = await supabase.from("orders").update({ status }).eq("id", id);
-  return { error: error?.message ?? null };
+async function updateOrderField(id: string, column: "status" | "payment_status" | "confirmed" | "printed", value: string | number): Promise<{ error: string | null }> {
+  try {
+    await db.execute(`UPDATE orders SET ${column} = ?, updated_at = CURRENT_TIMESTAMP(3) WHERE id = ?`, [value, id]);
+    return { error: null };
+  } catch (error) {
+    return { error: msg(error) };
+  }
 }
 
-export async function updatePaymentStatus(supabase: SupabaseClient, id: string, paymentStatus: string): Promise<{ error: string | null }> {
-  const { error } = await supabase.from("orders").update({ payment_status: paymentStatus }).eq("id", id);
-  return { error: error?.message ?? null };
-}
-
-export async function updateOrderConfirmed(supabase: SupabaseClient, id: string, confirmed: boolean): Promise<{ error: string | null }> {
-  const { error } = await supabase.from("orders").update({ confirmed }).eq("id", id);
-  return { error: error?.message ?? null };
-}
-
-export async function updateOrderPrinted(supabase: SupabaseClient, id: string, printed: boolean): Promise<{ error: string | null }> {
-  const { error } = await supabase.from("orders").update({ printed }).eq("id", id);
-  return { error: error?.message ?? null };
-}
+export const updateOrderStatus = (id: string, status: string) => updateOrderField(id, "status", status);
+export const updatePaymentStatus = (id: string, paymentStatus: string) => updateOrderField(id, "payment_status", paymentStatus);
+export const updateOrderConfirmed = (id: string, confirmed: boolean) => updateOrderField(id, "confirmed", confirmed ? 1 : 0);
+export const updateOrderPrinted = (id: string, printed: boolean) => updateOrderField(id, "printed", printed ? 1 : 0);
 
 // A line is either an existing catalog product (product_id set — unit_price
 // is then an optional per-order override of its selling_price, falling back
@@ -250,6 +240,7 @@ export type NewManualOrderItem = {
   unit_price: number | null;
   image_url: string | null;
   quantity: number;
+  color_id?: string | null;
 };
 
 export type ManualOrderInput = {
@@ -271,7 +262,8 @@ export type ManualOrderInput = {
 // entered by the admin instead of run by the customer through cart/checkout.
 // There's no authenticated customer behind it, so user_id is left null and
 // `source` is set to 'social' to distinguish it in the orders list.
-export async function createManualOrder(supabase: SupabaseClient, input: ManualOrderInput): Promise<{ id: string | null; error: string | null }> {
+// Port of the admin_create_manual_order RPC (same checks, order and error codes).
+export async function createManualOrder(input: ManualOrderInput): Promise<{ id: string | null; error: string | null }> {
   if (!input.customer_name.trim()) return { id: null, error: "اسم العميل مطلوب." };
   if (!input.phone_1.trim()) return { id: null, error: "رقم الهاتف مطلوب." };
   if (!input.governorate) return { id: null, error: "المحافظة مطلوبة." };
@@ -286,18 +278,87 @@ export async function createManualOrder(supabase: SupabaseClient, input: ManualO
     return { id: null, error: "سعر الوحدة يجب أن يكون 0 أو أكثر." };
   }
 
-  const { data, error } = await supabase.rpc("admin_create_manual_order", {
-    p_customer_name: input.customer_name,
-    p_phone_1: input.phone_1,
-    p_phone_2: input.phone_2 || null,
-    p_governorate: input.governorate,
-    p_address: input.address,
-    p_payment_method: input.payment_method,
-    p_notes: input.notes,
-    p_discount: input.discount,
-    p_items: input.items,
-  });
+  try {
+    const id = await withTransaction(async (tx) => {
+      // Defence in depth: the same guards, order and codes as the admin_create_manual_order RPC (the callers above normally catch these first).
+      if (!input.customer_name?.trim()) throw new BusinessError("CUSTOMER_NAME_REQUIRED");
+      if (!input.phone_1?.trim()) throw new BusinessError("PHONE_REQUIRED");
+      if (!Array.isArray(input.items) || input.items.length === 0) throw new BusinessError("EMPTY_ITEMS");
+      if (!["cod", "card"].includes(input.payment_method)) throw new BusinessError("INVALID_PAYMENT_METHOD");
 
-  if (error) return { id: null, error: error.message };
-  return { id: data as string, error: null };
+      const rate = await tx.queryOne<{ shipping_fee: string }>(
+        "SELECT shipping_fee FROM shipping_rates WHERE LOWER(TRIM(governorate)) = LOWER(?) AND is_active = 1", [input.governorate.trim()]);
+      if (!rate) throw new BusinessError("INVALID_GOVERNORATE");
+      const shipC = toCents(rate.shipping_fee);
+
+      // Lock every catalog product once, in id order (deadlock-free).
+      const ids = [...new Set(input.items.map((i) => i.product_id).filter((p): p is string => Boolean(p && p.trim() && UUID_RE.test(p))).map((p) => p.toLowerCase()))].sort();
+      const products = new Map<string, { id: string; name: string; selling_price: string; purchase_price: string; is_active: number }>();
+      if (ids.length) {
+        const rows = await tx.query<{ id: string; name: string; selling_price: string; purchase_price: string; is_active: number }>(
+          `SELECT id, name, selling_price, purchase_price, is_active FROM products WHERE id IN (${marks(ids.length)}) ORDER BY id FOR UPDATE`, ids);
+        for (const r of rows) products.set(r.id.toLowerCase(), r);
+      }
+
+      type Line = { product: (typeof products extends Map<string, infer P> ? P : never) | null; item: NewManualOrderItem; priceC: bigint };
+      const lines: Line[] = [];
+      let subtotalC = 0n;
+      for (const item of input.items) {
+        if (!Number.isInteger(item.quantity) || item.quantity < 1) throw new BusinessError("INVALID_QUANTITY");
+        const productId = item.product_id?.trim() ?? "";
+        if (productId) {
+          const product = products.get(productId.toLowerCase());
+          if (!product) throw new BusinessError("INVALID_PRODUCT");
+          if (!Number(product.is_active)) throw new BusinessError("INACTIVE_PRODUCT");
+          const colorId = item.color_id?.trim() ?? "";
+          const colors = await tx.query<{ id: string; name: string; image_url: string | null }>("SELECT id, name, image_url FROM product_colors WHERE product_id = ? ORDER BY sort_order ASC, id ASC", [product.id]);
+          if (colors.length > 1 && !colorId) throw new BusinessError("COLOR_REQUIRED");
+          const color = colorId ? colors.find((option) => option.id.toLowerCase() === colorId.toLowerCase()) ?? null : colors[0] ?? null;
+          if (colorId && !color) throw new BusinessError("INVALID_COLOR");
+          const priceC = toCents(product.selling_price);
+          subtotalC += priceC * BigInt(item.quantity);
+          lines.push({ product, item: { ...item, color_id: color?.id ?? null, custom_name: color?.name ?? null, image_url: color?.image_url ?? null }, priceC });
+        } else {
+          if (!item.custom_name?.trim()) throw new BusinessError("CUSTOM_ITEM_NAME_REQUIRED");
+          if (item.unit_price === null || item.unit_price < 0) throw new BusinessError("INVALID_CUSTOM_PRICE");
+          const priceC = toCents(item.unit_price);
+          subtotalC += priceC * BigInt(item.quantity);
+          lines.push({ product: null, item, priceC });
+        }
+      }
+
+      let discountC = Number.isFinite(input.discount) ? toCents(Math.max(input.discount, 0)) : 0n;
+      if (discountC > subtotalC) discountC = subtotalC;
+      let totalC = subtotalC + shipC - discountC;
+      if (totalC < 0n) totalC = 0n;
+
+      const orderId = newId();
+      await tx.execute(
+        `INSERT INTO orders (id, user_id, customer_name, phone_1, phone_2, governorate, address, payment_method, payment_status, status,
+                             subtotal, discount, shipping_fee, total_amount, notes, source)
+         VALUES (?, NULL, ?, ?, ?, ?, ?, ?, 'pending', 'pending', ?, ?, ?, ?, ?, 'social')`,
+        [orderId, input.customer_name.trim(), input.phone_1.trim(), input.phone_2.trim() || null, input.governorate, input.address,
+          input.payment_method, fromCents(subtotalC), fromCents(discountC), fromCents(shipC), fromCents(totalC), input.notes.trim() || null]);
+
+      for (const { product, item, priceC } of lines) {
+        const totalPrice = fromCents(priceC * BigInt(item.quantity));
+        if (product) {
+          await tx.execute(
+            "INSERT INTO order_items (id, order_id, product_id, product_name, quantity, unit_price, total_price, unit_cost, color_id, color_name, image_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [newId(), orderId, product.id, product.name, item.quantity, fromCents(priceC), totalPrice, product.purchase_price, item.color_id ?? null, item.custom_name ?? null, item.image_url ?? null]);
+          await tx.execute("UPDATE products SET stock_quantity = GREATEST(stock_quantity - ?, 0) WHERE id = ?", [item.quantity, product.id]);
+        } else {
+          // Custom (off-catalog) line: never touches stock. NOTE: the live Postgres function had 9 values for 8 columns
+          // here (leftover from the SKU removal), so custom lines failed there; this port implements the intended insert.
+          await tx.execute(
+            "INSERT INTO order_items (id, order_id, product_id, product_name, quantity, unit_price, total_price, unit_cost, image_url) VALUES (?, ?, NULL, ?, ?, ?, ?, NULL, ?)",
+            [newId(), orderId, item.custom_name!.trim(), item.quantity, fromCents(priceC), totalPrice, item.image_url?.trim() || null]);
+        }
+      }
+      return orderId;
+    });
+    return { id, error: null };
+  } catch (error) {
+    return { id: null, error: msg(error) };
+  }
 }

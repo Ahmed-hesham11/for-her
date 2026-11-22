@@ -1,12 +1,8 @@
-import { fetchAllRows } from "@/lib/supabase-paging";
+import { db } from "@/lib/db";
+import { marks, normalizeRow, normalizeRows } from "@/lib/db/rows";
 import { memo } from "@/lib/memo-cache";
-import { createClient } from "@supabase/supabase-js";
 import type { Category, Product, ProductColor } from "@/lib/storefront-data";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
-const supabase = isSupabaseConfigured ? createClient(supabaseUrl, supabaseAnonKey) : null;
 const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=80";
 const CATEGORY_IMAGE_FALLBACKS: Record<string, string> = {
   blouse: "https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=900&q=80",
@@ -46,25 +42,20 @@ export function getCategories(): Promise<Category[]> {
 }
 
 async function fetchCategories(): Promise<Category[]> {
-  if (!supabase) return [];
-
-  const { data, error } = await supabase
-    .from("categories")
-    .select("id, name, image_url, parent_id, show_on_home")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true })
-    .order("name", { ascending: true });
-
-  if (error || !data) return [];
-
-  return data.map((category) => ({
-    id: String(category.id),
-    name: category.name,
-    image: category.image_url || CATEGORY_IMAGE_FALLBACKS[category.name.toLowerCase()] || FALLBACK_IMAGE,
-    slug: category.name.toLowerCase().replace(/\s+/g, "-"),
-    parentId: category.parent_id ? String(category.parent_id) : null,
-    showOnHome: category.show_on_home !== false,
-  }));
+  try {
+    const rows = await db.query<Record<string, unknown>>(
+      "SELECT id, name, image_url, parent_id, show_on_home FROM categories WHERE is_active = 1 ORDER BY sort_order ASC, name ASC");
+    return normalizeRows<{ id: string; name: string; image_url: string | null; parent_id: string | null; show_on_home: boolean }>(rows).map((category) => ({
+      id: String(category.id),
+      name: category.name,
+      image: category.image_url || CATEGORY_IMAGE_FALLBACKS[category.name.toLowerCase()] || FALLBACK_IMAGE,
+      slug: category.name.toLowerCase().replace(/\s+/g, "-"),
+      parentId: category.parent_id ? String(category.parent_id) : null,
+      showOnHome: category.show_on_home !== false,
+    }));
+  } catch {
+    return [];
+  }
 }
 
 // Top-level categories only (Clothes shows as one card; its subcategories
@@ -131,32 +122,49 @@ function mapProductRow(item: ProductRow, categoryNames: Map<string, string>): Pr
 
 // No `description` here: listings never show it, and it is the heaviest column.
 // Only the product detail page (and the search index) read it.
-const BASE_PRODUCT_FIELDS = "id, name, selling_price, original_price, image_url, category_id, stock_quantity, has_sizes";
+const BASE_PRODUCT_COLUMNS = "p.id, p.name, p.selling_price, p.original_price, p.image_url, p.category_id, p.stock_quantity, p.has_sizes";
+
+// Public storefront queries only ever see ACTIVE products — the filter that RLS ("is_active" read policy) used to
+// enforce is now explicit in every query below.
+const ACTIVE = "p.is_active = 1";
+
 // Listings only need each color's name + main image for the card swatches —
 // the per-color extra images are fetched on the detail page alone.
-const PRODUCT_FIELDS = `${BASE_PRODUCT_FIELDS}, product_colors(id, name, image_url, sort_order)`;
+async function attachColors(rows: ProductRow[]): Promise<ProductRow[]> {
+  if (rows.length === 0) return rows;
+  const ids = rows.map((row) => row.id);
+  const colorRows = await db.query<Record<string, unknown>>(
+    `SELECT id, product_id, name, image_url, sort_order FROM product_colors WHERE product_id IN (${marks(ids.length)}) ORDER BY sort_order ASC, id`, ids);
+  const byProduct = new Map<string, ColorRow[]>();
+  for (const raw of colorRows) {
+    const color = normalizeRow<ColorRow & { product_id: string }>(raw);
+    const list = byProduct.get(color.product_id) ?? [];
+    list.push(color);
+    byProduct.set(color.product_id, list);
+  }
+  return rows.map((row) => ({ ...row, product_colors: byProduct.get(String(row.id)) ?? [] }));
+}
+
+async function queryProducts(sql: string, params: unknown[] = []): Promise<ProductRow[]> {
+  const rows = normalizeRows<ProductRow>(await db.query<Record<string, unknown>>(sql, params));
+  return attachColors(rows);
+}
 
 async function fetchCatalog(): Promise<Product[]> {
   const startedAt = performance.now();
-  if (!supabase) return [];
-
-  const client = supabase;
-  const [{ data: productRows, error: productsError }, categories] = await Promise.all([
-    // The whole active catalog: a single query is silently capped at 1000
-    // rows, which hid every product past the newest 1000.
-    fetchAllRows((from, to) =>
-      client.from("products").select(PRODUCT_FIELDS).eq("is_active", true).order("created_at", { ascending: false }).order("id", { ascending: true }).range(from, to),
-    ),
-    getCategories(),
-  ]);
-
-  if (productsError || !productRows) return [];
-
-  const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
-  const products = productRows.map((item) => mapProductRow(item, categoryNames));
-
-  if (process.env.NODE_ENV !== "production") console.debug(`[perf] catalog fetch: ${(performance.now() - startedAt).toFixed(0)}ms (${products.length} products)`);
-  return products;
+  try {
+    // The whole active catalog (no row cap).
+    const [productRows, categories] = await Promise.all([
+      queryProducts(`SELECT ${BASE_PRODUCT_COLUMNS} FROM products p WHERE ${ACTIVE} ORDER BY p.created_at DESC, p.id ASC`),
+      getCategories(),
+    ]);
+    const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
+    const products = productRows.map((item) => mapProductRow(item, categoryNames));
+    if (process.env.NODE_ENV !== "production") console.debug(`[perf] catalog fetch: ${(performance.now() - startedAt).toFixed(0)}ms (${products.length} products)`);
+    return products;
+  } catch {
+    return [];
+  }
 }
 
 export type CatalogSort = "newest" | "price_asc" | "price_desc" | "name_asc";
@@ -168,38 +176,35 @@ export function getProductsPage(options: { categoryIds: string[] | null; sort: C
 }
 
 async function fetchProductsPage(options: { categoryIds: string[] | null; sort: CatalogSort; page: number; pageSize: number }): Promise<{ products: Product[]; total: number; page: number }> {
-  if (!supabase || options.categoryIds?.length === 0) return { products: [], total: 0, page: 1 };
-  const client = supabase;
+  if (options.categoryIds?.length === 0) return { products: [], total: 0, page: 1 };
 
-  const run = (page: number) => {
-    let query = client.from("products").select(PRODUCT_FIELDS, { count: "exact" }).eq("is_active", true);
-    if (options.categoryIds) query = query.in("category_id", options.categoryIds);
-    if (options.sort === "price_asc") query = query.order("selling_price", { ascending: true });
-    else if (options.sort === "price_desc") query = query.order("selling_price", { ascending: false });
-    else if (options.sort === "name_asc") query = query.order("name", { ascending: true });
-    else query = query.order("created_at", { ascending: false });
-    const from = (page - 1) * options.pageSize;
-    return query.order("id", { ascending: true }).range(from, from + options.pageSize - 1);
-  };
+  try {
+    const where = options.categoryIds ? `${ACTIVE} AND p.category_id IN (${marks(options.categoryIds.length)})` : ACTIVE;
+    const params = options.categoryIds ?? [];
+    const orderBy =
+      options.sort === "price_asc" ? "p.selling_price ASC" : options.sort === "price_desc" ? "p.selling_price DESC" : options.sort === "name_asc" ? "p.name ASC" : "p.created_at DESC";
+    const pageSize = Math.max(1, Math.trunc(options.pageSize));
 
-  const [first, categories] = await Promise.all([run(options.page), getCategories()]);
-  let { data, error, count } = first;
-  let page = options.page;
+    const run = (page: number) =>
+      queryProducts(`SELECT ${BASE_PRODUCT_COLUMNS} FROM products p WHERE ${where} ORDER BY ${orderBy}, p.id ASC LIMIT ? OFFSET ?`, [...params, pageSize, (page - 1) * pageSize]);
+    const countRow = () => db.queryOne<{ n: string | number }>(`SELECT COUNT(*) AS n FROM products p WHERE ${where}`, params);
 
-  // Asked for a page past the end (PostgREST errors on an out-of-range
-  // offset): find the real size from page 1 and serve the last page instead.
-  if ((error || (data ?? []).length === 0) && page > 1) {
-    const firstPage = await run(1);
-    if (firstPage.error) return { products: [], total: 0, page: 1 };
-    count = firstPage.count;
-    page = Math.max(1, Math.ceil((count ?? 0) / options.pageSize));
-    ({ data, error } = page === 1 ? firstPage : await run(page));
+    const [first, categories, countFirst] = await Promise.all([run(options.page), getCategories(), countRow()]);
+    let data = first;
+    let page = options.page;
+    const total = Number(countFirst?.n ?? 0);
+
+    // Asked for a page past the end: serve the last page instead.
+    if (data.length === 0 && page > 1) {
+      page = Math.max(1, Math.ceil(total / pageSize));
+      data = await run(page);
+    }
+
+    const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
+    return { products: data.map((item) => mapProductRow(item, categoryNames)), total, page };
+  } catch {
+    return { products: [], total: 0, page: 1 };
   }
-  if (error) return { products: [], total: 0, page: 1 };
-  const total = count ?? 0;
-
-  const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
-  return { products: (data ?? []).map((item) => mapProductRow(item, categoryNames)), total, page };
 }
 
 // Lean, cached index used only for search: just enough to match and sort, so a
@@ -208,37 +213,50 @@ export type SearchIndexEntry = { id: string; categoryId: string | null; name: st
 
 export function getSearchIndex(): Promise<SearchIndexEntry[]> {
   return memo("search-index", 2 * 60 * 60_000, async () => {
-    if (!supabase) return [];
-    const client = supabase;
-    const { data, error } = await fetchAllRows<{ id: string; name: string; description: string | null; category_id: string | null; selling_price: number | null; created_at: string }>((from, to) =>
-      client.from("products").select("id, name, description, category_id, selling_price, created_at").eq("is_active", true).order("created_at", { ascending: false }).order("id", { ascending: true }).range(from, to),
-    );
-    if (error || !data) throw new Error("search index failed");
-    return data.map((row) => ({ id: String(row.id), categoryId: row.category_id ? String(row.category_id) : null, name: row.name, description: row.description || "", price: Number(row.selling_price ?? 0), createdAt: row.created_at }));
+    let rows: Record<string, unknown>[];
+    try {
+      rows = await db.query<Record<string, unknown>>(
+        "SELECT p.id, p.name, p.description, p.category_id, p.selling_price, p.created_at FROM products p WHERE p.is_active = 1 ORDER BY p.created_at DESC, p.id ASC");
+    } catch {
+      throw new Error("search index failed");
+    }
+    return normalizeRows<{ id: string; name: string; description: string | null; category_id: string | null; selling_price: number | null; created_at: string }>(rows).map((row) => ({
+      id: String(row.id),
+      categoryId: row.category_id ? String(row.category_id) : null,
+      name: row.name,
+      description: row.description || "",
+      price: Number(row.selling_price ?? 0),
+      createdAt: row.created_at,
+    }));
   });
 }
 
 // Full product cards for a specific list of ids (one search results page), in the given order.
 export async function getProductsByIds(ids: string[]): Promise<Product[]> {
-  if (!supabase || ids.length === 0) return [];
-  const [{ data, error }, categories] = await Promise.all([supabase.from("products").select(PRODUCT_FIELDS).eq("is_active", true).in("id", ids), getCategories()]);
-  if (error || !data) return [];
-  const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
-  const byId = new Map(data.map((row) => [String(row.id), mapProductRow(row, categoryNames)]));
-  return ids.flatMap((id) => byId.get(id) ?? []);
+  if (ids.length === 0) return [];
+  try {
+    const [data, categories] = await Promise.all([
+      queryProducts(`SELECT ${BASE_PRODUCT_COLUMNS} FROM products p WHERE ${ACTIVE} AND p.id IN (${marks(ids.length)})`, ids),
+      getCategories(),
+    ]);
+    const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
+    const byId = new Map(data.map((row) => [String(row.id), mapProductRow(row, categoryNames)]));
+    return ids.flatMap((id) => byId.get(id) ?? []);
+  } catch {
+    return [];
+  }
 }
 
 // Ids only, for the sitemap: the full catalog rows (images, colors) are ~1MB
 // and the sitemap needs none of it.
 export function getActiveProductIds(): Promise<string[]> {
   return memo("product-ids", 6 * 60 * 60_000, async () => {
-    if (!supabase) return [];
-    const client = supabase;
-    const { data, error } = await fetchAllRows<{ id: string }>((from, to) =>
-      client.from("products").select("id").eq("is_active", true).order("created_at", { ascending: false }).order("id", { ascending: true }).range(from, to),
-    );
-    if (error || !data) throw new Error("product ids failed");
-    return data.map((row) => String(row.id));
+    try {
+      const rows = await db.query<{ id: string }>("SELECT id FROM products WHERE is_active = 1 ORDER BY created_at DESC, id ASC");
+      return rows.map((row) => String(row.id));
+    } catch {
+      throw new Error("product ids failed");
+    }
   });
 }
 
@@ -247,65 +265,59 @@ export async function getProducts() {
 }
 
 async function fetchBestSellers(limit: number): Promise<Product[]> {
-  if (!supabase) return [];
-
-  const [{ data: productRows, error }, categories] = await Promise.all([
-    supabase
-      .from("products")
-      .select(PRODUCT_FIELDS)
-      .eq("is_active", true)
-      .eq("is_best_seller", true)
-      .order("best_seller_order", { ascending: true, nullsFirst: false })
-      .order("created_at", { ascending: false })
-      .limit(limit),
-    getCategories(),
-  ]);
-
-  if (error || !productRows) return [];
-
-  const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
-  return productRows.map((item) => mapProductRow(item, categoryNames));
+  try {
+    const [productRows, categories] = await Promise.all([
+      queryProducts(
+        `SELECT ${BASE_PRODUCT_COLUMNS} FROM products p WHERE ${ACTIVE} AND p.is_best_seller = 1
+          ORDER BY p.best_seller_order IS NULL, p.best_seller_order ASC, p.created_at DESC, p.id ASC LIMIT ?`, [Math.max(1, Math.trunc(limit))]),
+      getCategories(),
+    ]);
+    const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
+    return productRows.map((item) => mapProductRow(item, categoryNames));
+  } catch {
+    return [];
+  }
 }
 
 export async function getBestSellers(limit = 5) {
   return memo(`best-sellers:${limit}`, 5 * 60_000, () => fetchBestSellers(limit));
 }
 
-// Targeted single-product lookup — avoids fetching the (capped) general
-// catalog just to find one product by id.
+// Targeted single-product lookup — avoids fetching the general catalog just to find one product by id.
 export function getProductById(id: string): Promise<Product | null> {
   return memo(`product:${id}`, 10 * 60_000, () => fetchProductById(id));
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 async function fetchProductById(id: string): Promise<Product | null> {
-  if (!supabase) return null;
+  if (!UUID_RE.test(id)) return null;
+  try {
+    const [rawRow, colorRows, sizeRows, categories] = await Promise.all([
+      db.queryOne<Record<string, unknown>>(`SELECT ${BASE_PRODUCT_COLUMNS}, p.description, p.images, p.videos FROM products p WHERE p.id = ? AND ${ACTIVE}`, [id]),
+      db.query<Record<string, unknown>>("SELECT id, name, image_url, images, videos, sort_order FROM product_colors WHERE product_id = ? ORDER BY sort_order ASC, id", [id]),
+      db.query<{ id: string; label: string; sort_order: number }>("SELECT id, label, sort_order FROM product_sizes WHERE product_id = ? ORDER BY sort_order ASC, id", [id]),
+      getCategories(),
+    ]);
+    if (!rawRow) return null;
 
-  const [{ data, error }, categories] = await Promise.all([
-    supabase.from("products").select(`${BASE_PRODUCT_FIELDS}, description, images, videos, product_colors(id, name, image_url, images, videos, sort_order), product_sizes(id, label, sort_order)`).eq("id", id).eq("is_active", true).maybeSingle(),
-    getCategories(),
-  ]);
-
-  if (error || !data) return null;
-
-  const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
-  const row = data as unknown as ProductRow & {
-    images: string[] | null;
-    videos: string[] | null;
-    product_sizes: { id: string; label: string; sort_order: number | null }[] | null;
-  };
-  const mapped = mapProductRow(row, categoryNames);
-  const colors = mapColors(row.product_colors, mapped.image, true);
-  const sizes = [...(row.product_sizes ?? [])]
-    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
-    .map((size) => ({ id: String(size.id), label: size.label }));
-  return {
-    ...mapped,
-    gallery: row.images ?? [],
-    videos: row.videos ?? [],
-    colors: colors.length > 0 ? colors : undefined,
-    sizes: row.has_sizes && sizes.length > 0 ? sizes : undefined,
-    hasSizes: Boolean(row.has_sizes) && sizes.length > 0,
-  };
+    const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
+    const row = normalizeRow<ProductRow & { images: string[] | null; videos: string[] | null }>(rawRow);
+    row.product_colors = normalizeRows<ColorRow>(colorRows);
+    const mapped = mapProductRow(row, categoryNames);
+    const colors = mapColors(row.product_colors, mapped.image, true);
+    const sizes = sizeRows.map((size) => ({ id: String(size.id), label: size.label }));
+    return {
+      ...mapped,
+      gallery: row.images ?? [],
+      videos: row.videos ?? [],
+      colors: colors.length > 0 ? colors : undefined,
+      sizes: row.has_sizes && sizes.length > 0 ? sizes : undefined,
+      hasSizes: Boolean(row.has_sizes) && sizes.length > 0,
+    };
+  } catch {
+    return null;
+  }
 }
 
 // Related products, filtered server-side by the resolved category id rather
@@ -315,22 +327,17 @@ export function getRelatedProducts(categoryName: string, excludeId: string, limi
 }
 
 async function fetchRelatedProducts(categoryName: string, excludeId: string, limit: number): Promise<Product[]> {
-  if (!supabase) return [];
-
   const categories = await getCategories();
   const category = categories.find((item) => item.name.toLowerCase() === categoryName.toLowerCase());
-  if (!category) return [];
+  if (!category || !UUID_RE.test(excludeId)) return [];
 
-  const { data, error } = await supabase
-    .from("products")
-    .select(PRODUCT_FIELDS)
-    .eq("category_id", category.id)
-    .eq("is_active", true)
-    .neq("id", excludeId)
-    .limit(limit);
-
-  if (error || !data) return [];
-
-  const categoryNames = new Map(categories.map((item) => [item.id, item.name]));
-  return data.map((item) => mapProductRow(item, categoryNames));
+  try {
+    const data = await queryProducts(
+      `SELECT ${BASE_PRODUCT_COLUMNS} FROM products p WHERE p.category_id = ? AND ${ACTIVE} AND p.id <> ? ORDER BY p.created_at DESC, p.id ASC LIMIT ?`,
+      [category.id, excludeId, Math.max(1, Math.trunc(limit))]);
+    const categoryNames = new Map(categories.map((item) => [item.id, item.name]));
+    return data.map((item) => mapProductRow(item, categoryNames));
+  } catch {
+    return [];
+  }
 }

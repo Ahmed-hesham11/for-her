@@ -1,8 +1,6 @@
 import { notFound } from "next/navigation";
-import { ErrorState } from "@/components/admin/empty-state";
 import { ProductForm } from "@/components/admin/product-form";
 import { getAdminProductById, getAdminProductOptions, getCategoryOptions, getSupplierOptions } from "@/lib/admin/products";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function EditProductPage({
   params,
@@ -10,17 +8,11 @@ export default async function EditProductPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
   const [product, categories, suppliers, options] = await Promise.all([
-    getAdminProductById(supabase, id),
-    getCategoryOptions(supabase),
-    getSupplierOptions(supabase),
-    getAdminProductOptions(supabase, id),
+    getAdminProductById(id),
+    getCategoryOptions(),
+    getSupplierOptions(),
+    getAdminProductOptions(id),
   ]);
 
   if (!product) {

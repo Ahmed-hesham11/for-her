@@ -1,8 +1,6 @@
 import { notFound } from "next/navigation";
 import { CategoryForm } from "@/components/admin/category-form";
-import { ErrorState } from "@/components/admin/empty-state";
 import { getAdminCategoryById, getTopLevelCategoryOptions } from "@/lib/admin/categories";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function EditCategoryPage({
   params,
@@ -10,15 +8,9 @@ export default async function EditCategoryPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
   const [category, parentOptions] = await Promise.all([
-    getAdminCategoryById(supabase, id),
-    getTopLevelCategoryOptions(supabase, id),
+    getAdminCategoryById(id),
+    getTopLevelCategoryOptions(id),
   ]);
 
   if (!category) {

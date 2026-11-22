@@ -4,7 +4,6 @@ import { InvoiceGridPage } from "@/components/admin/invoice-grid";
 import { PrintInvoiceButton } from "@/components/admin/print-invoice-button";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getAdminOrdersByIds } from "@/lib/admin/orders";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 function chunk<T>(items: T[], size: number): T[][] {
   const chunks: T[][] = [];
@@ -28,10 +27,8 @@ export default async function BulkOrderPrintPage({
   const orderIds = (ids ?? "").split(",").map((id) => id.trim()).filter(Boolean);
   if (orderIds.length === 0) notFound();
 
-  const supabase = supabaseAdmin;
-  if (!supabase) notFound();
 
-  const results = await getAdminOrdersByIds(supabase, orderIds);
+  const results = await getAdminOrdersByIds(orderIds);
   if (results.length === 0) notFound();
 
   const pages = chunk(results, 4);

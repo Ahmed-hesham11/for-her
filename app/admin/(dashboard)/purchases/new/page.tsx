@@ -2,19 +2,12 @@ import { ErrorState } from "@/components/admin/empty-state";
 import { PurchaseForm } from "@/components/admin/purchase-form";
 import { getSupplierProductLinks } from "@/lib/admin/purchases";
 import { getProductOptions, getSupplierOptions } from "@/lib/admin/products";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function NewPurchasePage() {
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
   const [suppliers, products, links] = await Promise.all([
-    getSupplierOptions(supabase),
-    getProductOptions(supabase),
-    getSupplierProductLinks(supabase),
+    getSupplierOptions(),
+    getProductOptions(),
+    getSupplierProductLinks(),
   ]);
 
   return (

@@ -6,7 +6,6 @@ import { Pagination } from "@/components/admin/pagination";
 import { PurchasesTable } from "@/components/admin/purchases-table";
 import { PURCHASE_STATUS_LABELS_AR } from "@/lib/admin/status-labels-ar";
 import { getAdminPurchases, PURCHASE_STATUSES } from "@/lib/admin/purchases";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function AdminPurchasesPage({
   searchParams,
@@ -14,14 +13,8 @@ export default async function AdminPurchasesPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const params = await searchParams;
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
   const page = Math.max(1, Number(params.page) || 1);
-  const result = await getAdminPurchases(supabase, { status: params.status, search: params.search, page, pageSize: 20 });
+  const result = await getAdminPurchases({ status: params.status, search: params.search, page, pageSize: 20 });
 
   const statusHref = (status?: string) => {
     const query = new URLSearchParams();

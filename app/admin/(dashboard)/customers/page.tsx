@@ -4,7 +4,6 @@ import { ErrorState } from "@/components/admin/empty-state";
 import { Pagination } from "@/components/admin/pagination";
 import { SimpleSearch } from "@/components/admin/simple-search";
 import { getAdminCustomers } from "@/lib/admin/customers";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function AdminCustomersPage({
   searchParams,
@@ -12,14 +11,8 @@ export default async function AdminCustomersPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const params = await searchParams;
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
   const page = Math.max(1, Number(params.page) || 1);
-  const result = await getAdminCustomers(supabase, { search: params.search, page, pageSize: 20 });
+  const result = await getAdminCustomers({ search: params.search, page, pageSize: 20 });
 
   return (
     <div className="space-y-6">

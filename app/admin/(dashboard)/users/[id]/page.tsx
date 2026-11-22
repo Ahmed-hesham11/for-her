@@ -6,7 +6,6 @@ import { Pagination } from "@/components/admin/pagination";
 import { requireSuperAdmin } from "@/lib/admin/auth";
 import { getAdminAuditLog } from "@/lib/admin/audit";
 import { getAdminUserById } from "@/lib/admin/users";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 const ROLE_LABELS_AR: Record<string, string> = {
   admin: "أدمن",
@@ -23,19 +22,13 @@ export default async function AdminUserDetailPage({
   await requireSuperAdmin();
   const { id } = await params;
   const searchParamsValue = await searchParams;
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
-  const user = await getAdminUserById(supabase, id);
+  const user = await getAdminUserById(id);
   if (!user || (user.role !== "admin" && user.role !== "super_admin")) {
     notFound();
   }
 
   const page = Math.max(1, Number(searchParamsValue.page) || 1);
-  const log = await getAdminAuditLog(supabase, { actorId: id, page, pageSize: 30 });
+  const log = await getAdminAuditLog({ actorId: id, page, pageSize: 30 });
 
   return (
     <div className="space-y-6">

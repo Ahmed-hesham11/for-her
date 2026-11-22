@@ -2,18 +2,11 @@ import { ErrorState } from "@/components/admin/empty-state";
 import { SocialOrderForm } from "@/components/admin/social-order-form";
 import { getActiveProductOptions } from "@/lib/admin/products";
 import { getAdminShippingRates } from "@/lib/admin/shipping";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function NewSocialOrderPage() {
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
   const [products, shippingResult] = await Promise.all([
-    getActiveProductOptions(supabase),
-    getAdminShippingRates(supabase),
+    getActiveProductOptions(),
+    getAdminShippingRates(),
   ]);
 
   return (

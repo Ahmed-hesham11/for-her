@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLiveSearch } from "@/components/use-live-search";
-import { ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/admin/orders";
+import { ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/admin/order-constants";
 import type { CategoryTreeOption } from "@/lib/admin/products";
 import { ORDER_STATUS_LABELS_AR, PAYMENT_STATUS_LABELS_AR } from "@/lib/admin/status-labels-ar";
 

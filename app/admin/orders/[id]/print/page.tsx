@@ -4,7 +4,6 @@ import { InvoiceSheet } from "@/components/admin/invoice-sheet";
 import { PrintInvoiceButton } from "@/components/admin/print-invoice-button";
 import { requireAdmin } from "@/lib/admin/auth";
 import { getAdminOrderById } from "@/lib/admin/orders";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 // Deliberately outside the (dashboard) route group — this page skips
 // AdminShell (sidebar/nav) entirely so what prints is just the invoice, not
@@ -18,10 +17,8 @@ export default async function OrderPrintPage({
   await requireAdmin();
 
   const { id } = await params;
-  const supabase = supabaseAdmin;
-  if (!supabase) notFound();
 
-  const result = await getAdminOrderById(supabase, id);
+  const result = await getAdminOrderById(id);
   if (!result) notFound();
 
   const { order, items } = result;

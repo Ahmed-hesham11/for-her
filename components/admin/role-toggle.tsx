@@ -17,7 +17,7 @@ export function RoleToggle({ userId, role, isSelf }: { userId: string; role: Adm
   const [error, setError] = useState("");
 
   // super_admin is never editable here — promotion/demotion of a super_admin
-  // stays a manual Supabase operation (see the migration's comment).
+  // stays a manual database operation.
   if (role === "super_admin") {
     return <span className="inline-flex items-center rounded-full bg-[#f6e6c8] px-3 py-1 text-[0.7rem] font-medium text-[#7a5b1e]">{ROLE_LABELS_AR.super_admin}</span>;
   }

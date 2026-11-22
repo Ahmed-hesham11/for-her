@@ -6,7 +6,6 @@ import { OrdersTable } from "@/components/admin/orders-table";
 import { Pagination } from "@/components/admin/pagination";
 import { getAdminOrders } from "@/lib/admin/orders";
 import { getCategoryOptions } from "@/lib/admin/products";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function AdminOrdersPage({
   searchParams,
@@ -14,17 +13,11 @@ export default async function AdminOrdersPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const params = await searchParams;
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
   const page = Math.max(1, Number(params.page) || 1);
 
   const [categories, result] = await Promise.all([
-    getCategoryOptions(supabase),
-    getAdminOrders(supabase, {
+    getCategoryOptions(),
+    getAdminOrders({
       search: params.search,
       status: params.status,
       paymentStatus: params.payment,

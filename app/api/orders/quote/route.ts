@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { calculateOrderQuote } from "@/lib/services/orders";
 
 type QuoteRequest = {
   items?: { product_id: string; quantity: number; color_id?: string | null; size_id?: string | null }[];
@@ -32,7 +32,7 @@ function toPublicError(message: string) {
 export async function POST(request: Request) {
   try {
     const user = await getCurrentUser();
-    if (!user || !supabaseAdmin) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
 
     const body = await request.json() as QuoteRequest;
     if (!Array.isArray(body.items) || body.items.length === 0) throw new Error("EMPTY_CART");
@@ -40,14 +40,17 @@ export async function POST(request: Request) {
       throw new Error("INVALID_QUANTITY");
     }
 
-    const { data, error } = await supabaseAdmin.rpc("calculate_order_quote", {
-      p_items: body.items.map((item) => ({ product_id: item.product_id, quantity: item.quantity })),
-      p_coupon_code: body.coupon_code?.trim() || null,
-      p_governorate: body.governorate?.trim() || null,
-    });
-    if (error) {
-      console.error("[api/orders/quote] calculate_order_quote failed:", error.code, error.message, error.details, error.hint);
-      return NextResponse.json({ error: toPublicError(error.message) }, { status: 400 });
+    let data;
+    try {
+      data = await calculateOrderQuote({
+        items: body.items.map((item) => ({ product_id: item.product_id, quantity: item.quantity })),
+        couponCode: body.coupon_code?.trim() || null,
+        governorate: body.governorate?.trim() || null,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      console.error("[api/orders/quote] calculateOrderQuote failed:", message);
+      return NextResponse.json({ error: toPublicError(message) }, { status: 400 });
     }
     return NextResponse.json({ quote: data });
   } catch (error) {

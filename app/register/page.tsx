@@ -54,13 +54,19 @@ export default function RegisterPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ full_name: fullName, phone_1: phone, password }),
       });
-      const body = await response.json();
+      const contentType = response.headers.get("content-type") ?? "";
+      const body = contentType.includes("application/json")
+        ? await response.json().catch(() => null)
+        : null;
 
       if (!response.ok) {
         if (response.status === 409) {
           throw new Error(t.auth.phoneExists);
         }
-        throw new Error(body.error ?? "Unable to create your account right now.");
+        throw new Error(typeof body?.error === "string" ? body.error : "Unable to create your account right now.");
+      }
+      if (!body || typeof body !== "object" || !body.user) {
+        throw new Error("Unable to create your account right now.");
       }
 
       trackCompleteRegistration();

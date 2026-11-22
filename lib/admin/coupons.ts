@@ -1,4 +1,5 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { db } from "@/lib/db";
+import { likeTerm, newId, normalizeRow, normalizeRows, toDb } from "@/lib/db/rows";
 import { sanitizeForPostgrest } from "@/lib/search";
 
 export type AdminCoupon = {
@@ -33,67 +34,65 @@ export function validateCoupon(input: CouponInput): string | null {
   return null;
 }
 
-export async function getAdminCoupons(supabase: SupabaseClient, search?: string): Promise<{ coupons: AdminCoupon[]; error: string | null }> {
-  let query = supabase.from("coupons").select("id, code, discount_type, discount_value, min_order_amount, max_uses, used_count, expires_at, is_active, created_at").order("created_at", { ascending: false });
+const COUPON_FIELDS = "id, code, discount_type, discount_value, min_order_amount, max_uses, used_count, expires_at, is_active, created_at";
+const money = (value: number | null) => (value === null ? null : Number(value).toFixed(2));
+const msg = (error: unknown) => (error instanceof Error ? error.message : "DB_ERROR");
 
-  if (search?.trim()) {
-    query = query.ilike("code", `%${sanitizeForPostgrest(search)}%`);
+export async function getAdminCoupons(search?: string): Promise<{ coupons: AdminCoupon[]; error: string | null }> {
+  try {
+    const term = search?.trim() ? sanitizeForPostgrest(search) : "";
+    const rows = term
+      ? await db.query<Record<string, unknown>>(`SELECT ${COUPON_FIELDS} FROM coupons WHERE code LIKE ? ORDER BY created_at DESC`, [likeTerm(term)])
+      : await db.query<Record<string, unknown>>(`SELECT ${COUPON_FIELDS} FROM coupons ORDER BY created_at DESC`);
+    return { coupons: normalizeRows<AdminCoupon>(rows), error: null };
+  } catch (error) {
+    return { coupons: [], error: msg(error) };
   }
-
-  const { data, error } = await query;
-  if (error) return { coupons: [], error: error.message };
-  return { coupons: (data ?? []) as AdminCoupon[], error: null };
 }
 
-export async function getAdminCouponById(supabase: SupabaseClient, id: string): Promise<AdminCoupon | null> {
-  const { data, error } = await supabase.from("coupons").select("id, code, discount_type, discount_value, min_order_amount, max_uses, used_count, expires_at, is_active, created_at").eq("id", id).maybeSingle();
-  if (error || !data) return null;
-  return data as AdminCoupon;
+export async function getAdminCouponById(id: string): Promise<AdminCoupon | null> {
+  try {
+    const row = await db.queryOne<Record<string, unknown>>(`SELECT ${COUPON_FIELDS} FROM coupons WHERE id = ?`, [id]);
+    return row ? normalizeRow<AdminCoupon>(row) : null;
+  } catch {
+    return null;
+  }
 }
 
-export async function createCoupon(supabase: SupabaseClient, input: CouponInput): Promise<{ id: string | null; error: string | null }> {
+export async function createCoupon(input: CouponInput): Promise<{ id: string | null; error: string | null }> {
   const validationError = validateCoupon(input);
   if (validationError) return { id: null, error: validationError };
-
-  const { data, error } = await supabase
-    .from("coupons")
-    .insert({
-      code: input.code.trim().toUpperCase(),
-      discount_type: input.discount_type,
-      discount_value: input.discount_value,
-      min_order_amount: input.min_order_amount,
-      max_uses: input.max_uses,
-      expires_at: input.expires_at,
-      is_active: input.is_active,
-    })
-    .select("id")
-    .single();
-
-  if (error) return { id: null, error: error.message };
-  return { id: data.id as string, error: null };
+  try {
+    const id = newId();
+    await db.execute(
+      "INSERT INTO coupons (id, code, discount_type, discount_value, min_order_amount, max_uses, expires_at, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      [id, input.code.trim().toUpperCase(), input.discount_type, money(input.discount_value), money(input.min_order_amount), input.max_uses,
+        input.expires_at ? toDb(input.expires_at) : null, input.is_active ? 1 : 0]);
+    return { id, error: null };
+  } catch (error) {
+    return { id: null, error: msg(error) };
+  }
 }
 
-export async function updateCoupon(supabase: SupabaseClient, id: string, input: CouponInput): Promise<{ error: string | null }> {
+export async function updateCoupon(id: string, input: CouponInput): Promise<{ error: string | null }> {
   const validationError = validateCoupon(input);
   if (validationError) return { error: validationError };
-
-  const { error } = await supabase
-    .from("coupons")
-    .update({
-      code: input.code.trim().toUpperCase(),
-      discount_type: input.discount_type,
-      discount_value: input.discount_value,
-      min_order_amount: input.min_order_amount,
-      max_uses: input.max_uses,
-      expires_at: input.expires_at,
-      is_active: input.is_active,
-    })
-    .eq("id", id);
-
-  return { error: error?.message ?? null };
+  try {
+    await db.execute(
+      "UPDATE coupons SET code = ?, discount_type = ?, discount_value = ?, min_order_amount = ?, max_uses = ?, expires_at = ?, is_active = ? WHERE id = ?",
+      [input.code.trim().toUpperCase(), input.discount_type, money(input.discount_value), money(input.min_order_amount), input.max_uses,
+        input.expires_at ? toDb(input.expires_at) : null, input.is_active ? 1 : 0, id]);
+    return { error: null };
+  } catch (error) {
+    return { error: msg(error) };
+  }
 }
 
-export async function deleteCoupon(supabase: SupabaseClient, id: string): Promise<{ error: string | null }> {
-  const { error } = await supabase.from("coupons").delete().eq("id", id);
-  return { error: error?.message ?? null };
+export async function deleteCoupon(id: string): Promise<{ error: string | null }> {
+  try {
+    await db.execute("DELETE FROM coupons WHERE id = ?", [id]);
+    return { error: null };
+  } catch (error) {
+    return { error: msg(error) };
+  }
 }

@@ -1,16 +1,13 @@
 import { NextResponse } from "next/server";
 import { hashPassword, isLegacyPasswordHash, verifyAgainstDummyHash, verifyPassword } from "@/lib/auth/password";
 import { createSession, sessionCookieOptions, SESSION_COOKIE } from "@/lib/auth/session";
+import { clearLoginFailures, isLoginBlocked, recordLoginFailure } from "@/lib/auth/login-throttle";
 import { normalizePhone } from "@/lib/auth/validation";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { db } from "@/lib/db";
 
 const GENERIC_ERROR = "Invalid phone number or password.";
 
 export async function POST(request: Request) {
-  if (!supabaseAdmin) {
-    return NextResponse.json({ error: "Server is not configured." }, { status: 500 });
-  }
-
   const body = await request.json().catch(() => null);
   const phone = typeof body?.phone_1 === "string" ? normalizePhone(body.phone_1) : "";
   const password = typeof body?.password === "string" ? body.password : "";
@@ -19,27 +16,33 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: GENERIC_ERROR }, { status: 400 });
   }
 
-  const { data: profile } = await supabaseAdmin
-    .from("profiles")
-    .select("id, full_name, email, role, password_hash")
-    .eq("phone_1", phone)
-    .maybeSingle();
+  if (isLoginBlocked(phone)) {
+    return NextResponse.json({ error: "Too many attempts. Please try again later." }, { status: 429 });
+  }
+
+  const profile = await db.queryOne<{ id: string; full_name: string; email: string | null; role: string; password_hash: string }>(
+    "SELECT id, full_name, email, role, password_hash FROM profiles WHERE phone_1 = ?",
+    [phone],
+  );
 
   if (!profile) {
     // Run a real verify() against a dummy hash so a nonexistent account
     // takes the same time as a wrong password — no user-enumeration oracle.
     await verifyAgainstDummyHash(password);
+    recordLoginFailure(phone);
     return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
   }
 
   const isValid = await verifyPassword(password, profile.password_hash);
   if (!isValid) {
+    recordLoginFailure(phone);
     return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
   }
+  clearLoginFailures(phone);
 
   if (isLegacyPasswordHash(profile.password_hash)) {
     const passwordHash = await hashPassword(password);
-    await supabaseAdmin.from("profiles").update({ password_hash: passwordHash }).eq("id", profile.id);
+    await db.execute("UPDATE profiles SET password_hash = ? WHERE id = ?", [passwordHash, profile.id]);
   }
 
   const token = await createSession(profile.id);

@@ -1,0 +1,58 @@
+== row counts (export vs MariaDB)
+PASS  count profiles — 746 vs 746
+PASS  count categories — 72 vs 72
+PASS  count suppliers — 87 vs 87
+PASS  count coupons — 4 vs 4
+PASS  count shipping_rates — 27 vs 27
+PASS  count sessions — 805 vs 805
+PASS  count products — 2148 vs 2148
+PASS  count product_colors — 3456 vs 3456
+PASS  count product_sizes — 98 vs 98
+PASS  count supplier_products — 2410 vs 2410
+PASS  count carts — 745 vs 745
+PASS  count cart_items — 880 vs 880
+PASS  count wishlists — 241 vs 241
+PASS  count orders — 286 vs 286
+PASS  count order_items — 446 vs 446
+PASS  count purchases — 0 vs 0
+PASS  count purchase_items — 0 vs 0
+PASS  count admin_audit_log — 18562 vs 18562
+PASS  count meta_event_outbox — 285 vs 285
+PASS  count sku_backup_products — 928 vs 928
+PASS  count sku_backup_order_items — 36 vs 36
+== monetary / numeric sums (exact, in cents)
+PASS  sum orders.total_amount — export 347798.9 vs db 347798.9
+PASS  sum orders.subtotal — export 325425 vs db 325425
+PASS  sum orders.shipping_fee — export 25850 vs db 25850
+PASS  sum orders.discount — export 3476.1 vs db 3476.1
+PASS  sum order_items.unit_price — export 317565 vs db 317565
+PASS  sum order_items.unit_cost — export 188860 vs db 188860
+PASS  sum order_items.quantity — export 457 vs db 457
+PASS  sum products.selling_price — export 1379875.06 vs db 1379875.06
+PASS  sum products.original_price — export 68905 vs db 68905
+PASS  sum products.purchase_price — export 920321 vs db 920321
+PASS  sum products.stock_quantity — export 1963 vs db 1963
+PASS  sum products.minimum_stock — export 10740 vs db 10740
+PASS  sum coupons.used_count — export 91 vs db 91
+SKIP  sum purchase_items.quantity (column absent/empty)
+== per-row equality of key columns
+PASS  products [name,image_url,description,category_id] row-by-row — 2148 rows, 0 differing, 0 missing
+PASS  products [selling_price,original_price,purchase_price,stock_quantity,minimum_stock] row-by-row — 2148 rows, 0 differing, 0 missing
+PASS  categories [name] row-by-row — 72 rows, 0 differing, 0 missing
+PASS  coupons [code,used_count] row-by-row — 4 rows, 0 differing, 0 missing
+PASS  orders [total_amount,subtotal,discount,shipping_fee,status] row-by-row — 286 rows, 0 differing, 0 missing
+PASS  order_items [image_url] row-by-row — 446 rows, 0 differing, 0 missing
+PASS  profiles [password_hash] row-by-row — 746 rows, 0 differing, 0 missing
+== trailing-space / Arabic / emoji
+PASS  category names identical incl. trailing spaces — 27 with leading/trailing space in export, 27 in db
+PASS  emoji (astral-plane) product texts preserved — export 603, db 603
+== image URLs (exact set comparison)
+PASS  distinct image/video URL sets identical — export 12903, db 12903, only-in-export 0, only-in-db 0
+PASS  all URLs start with https://forher-272.com/uploads/
+== integrity inside MariaDB
+PASS  26 foreign keys present — 26
+INFO  CHECK constraints: 35 (source: 30)
+PASS  no orphaned order_items / orders — order_items=0 orders.user=0
+PASS  no negative stock
+
+RESULT: all comparisons passed

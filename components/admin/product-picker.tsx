@@ -39,7 +39,7 @@ export function ProductPicker({ products, value, onChange }: { products: Product
       >
         <span className="h-7 w-7 shrink-0 overflow-hidden rounded-[6px] bg-[#f1e7e0]">
           {selected?.image_url ? (
-            // Product images can come from any host (Supabase Storage or external), not just the allow-listed next/image hosts.
+            // Product images can come from any host (this site's /uploads or external), not just the allow-listed next/image hosts.
             // eslint-disable-next-line @next/next/no-img-element
             <img src={selected.image_url} alt={selected.name} className="h-full w-full object-cover" />
           ) : null}

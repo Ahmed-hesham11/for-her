@@ -3,16 +3,9 @@ import { CategoriesTable } from "@/components/admin/categories-table";
 import { DashboardSection } from "@/components/admin/dashboard-section";
 import { ErrorState } from "@/components/admin/empty-state";
 import { getAdminCategories } from "@/lib/admin/categories";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function AdminCategoriesPage() {
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
-  const { categories, error } = await getAdminCategories(supabase);
+  const { categories, error } = await getAdminCategories();
 
   return (
     <div className="space-y-6">

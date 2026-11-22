@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { getLocale } from "@/lib/i18n/get-locale";
 import { getDictionary } from "@/lib/i18n/translations";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { db } from "@/lib/db";
 
 export default async function AccountPage() {
   const t = getDictionary(await getLocale());
@@ -16,9 +16,12 @@ export default async function AccountPage() {
     redirect("/login");
   }
 
-  const { data: profile } = supabaseAdmin
-    ? await supabaseAdmin.from("profiles").select("full_name, phone_1, phone_2, governorate, address").eq("id", user.id).maybeSingle()
-    : { data: null };
+  const profile = await db
+    .queryOne<{ full_name: string; phone_1: string | null; phone_2: string | null; governorate: string; address: string }>(
+      "SELECT full_name, phone_1, phone_2, governorate, address FROM profiles WHERE id = ?",
+      [user.id],
+    )
+    .catch(() => null);
 
   return (
     <div className="min-h-screen bg-[#f8f2ee] text-[#201d1b]">

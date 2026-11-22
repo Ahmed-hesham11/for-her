@@ -5,7 +5,6 @@ import { ErrorState } from "@/components/admin/empty-state";
 import { SimpleSearch } from "@/components/admin/simple-search";
 import { requireSuperAdmin } from "@/lib/admin/auth";
 import { getAdminCoupons } from "@/lib/admin/coupons";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function AdminCouponsPage({
   searchParams,
@@ -14,13 +13,7 @@ export default async function AdminCouponsPage({
 }) {
   await requireSuperAdmin();
   const params = await searchParams;
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
-  const { coupons, error } = await getAdminCoupons(supabase, params.search);
+  const { coupons, error } = await getAdminCoupons(params.search);
 
   return (
     <div className="space-y-6">

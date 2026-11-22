@@ -1,10 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { DashboardSection } from "@/components/admin/dashboard-section";
-import { ErrorState } from "@/components/admin/empty-state";
 import { getAdminPurchaseById } from "@/lib/admin/purchases";
 import { formatEgp } from "@/lib/currency";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export default async function AdminPurchaseDetailPage({
   params,
@@ -12,13 +10,7 @@ export default async function AdminPurchaseDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = supabaseAdmin;
-
-  if (!supabase) {
-    return <ErrorState message="لم يتم إعداد Supabase." />;
-  }
-
-  const result = await getAdminPurchaseById(supabase, id);
+  const result = await getAdminPurchaseById(id);
   if (!result) {
     notFound();
   }

@@ -46,7 +46,7 @@ export function ProductCard({ product, style, className }: { product: Product; s
               <span className="mt-2 text-[0.58rem] font-semibold uppercase tracking-[0.18em]">{t.productCard.imageUnavailable}</span>
             </div>
           ) : (
-            // Catalog URLs may come from Supabase Storage hosts outside next/image config.
+            // Catalog URLs may come from hosts outside next/image config.
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={displayImage}

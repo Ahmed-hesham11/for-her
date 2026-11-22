@@ -3,11 +3,9 @@
 // Every admin write now goes through this file instead of the browser
 // talking to Postgres directly with the anon key. Each action re-checks
 // requireAdmin() itself (never trust that the calling page already did),
-// then delegates to the existing lib/admin/*.ts query functions — those
-// were already written to take a SupabaseClient as their first argument,
-// so the only thing that changes is which client they're given: the
-// service-role client, which bypasses RLS, instead of the browser's
-// anon-key client that RLS used to gate via is_admin()/auth.uid().
+// then delegates to the lib/admin/*.ts data functions (MariaDB via lib/db).
+// There is no row-level security any more: this re-check (and the explicit
+// role checks inside each data function) IS the authorization boundary.
 //
 // Every action also writes one row to admin_audit_log (via logAdminAction)
 // right after its write succeeds — this is the single place every admin
@@ -36,9 +34,9 @@ import { updateShippingRates } from "@/lib/admin/shipping";
 import { ORDER_STATUS_LABELS_AR, PAYMENT_STATUS_LABELS_AR } from "@/lib/admin/status-labels-ar";
 import { createSupplier, updateSupplier, type SupplierInput } from "@/lib/admin/suppliers";
 import { setUserRole } from "@/lib/admin/users";
-import { supabaseAdmin } from "@/lib/supabase/admin";
+import { db } from "@/lib/db";
 import { clearMemoCache } from "@/lib/memo-cache";
-import { resolveUploadPath } from "@/lib/uploads";
+import { resolveUploadPath, UPLOADS_READ_ONLY } from "@/lib/uploads";
 
 // The storefront caches its catalog for 60s; drop that cache right after an
 // admin change so the shop and the admin panel never disagree.
@@ -46,11 +44,6 @@ function refreshStorefront() {
   clearMemoCache();
   revalidateTag("storefront-catalog");
   revalidatePath("/", "layout");
-}
-
-function requireClient() {
-  if (!supabaseAdmin) throw new Error("Server is not configured.");
-  return supabaseAdmin;
 }
 
 // Tables the generic ActiveToggle is allowed to touch — an explicit
@@ -63,13 +56,18 @@ export async function setActiveAction(table: string, id: string, isActive: boole
   const { profile } = await requireAdmin();
   if (!TOGGLEABLE_TABLES.has(table)) throw new Error("Invalid table.");
 
-  const client = requireClient();
-  const { data: row } = await client.from(table).select("name").eq("id", id).maybeSingle();
-  const { error } = await client.from(table).update({ is_active: isActive }).eq("id", id);
+  // `table` is validated against TOGGLEABLE_TABLES above, so interpolating it is safe.
+  const row = await db.queryOne<{ name?: string }>(`SELECT name FROM ${table} WHERE id = ?`, [id]).catch(() => null);
+  let error: Error | null = null;
+  try {
+    await db.execute(`UPDATE ${table} SET is_active = ? WHERE id = ?`, [isActive ? 1 : 0, id]);
+  } catch (e) {
+    error = e instanceof Error ? e : new Error("DB_ERROR");
+  }
 
   if (!error) {
-    const name = (row as { name?: string } | null)?.name ?? id;
-    await logAdminAction(client, profile, {
+    const name = row?.name ?? id;
+    await logAdminAction(profile, {
       action: isActive ? "activate" : "deactivate",
       entity_type: TOGGLEABLE_TABLE_ENTITY_TYPE[table],
       entity_id: id,
@@ -84,12 +82,11 @@ export async function setActiveAction(table: string, id: string, isActive: boole
 
 export async function setProductActiveAction(id: string, isActive: boolean) {
   const { profile } = await requireAdmin();
-  const client = requireClient();
-  const { data: row } = await client.from("products").select("name").eq("id", id).maybeSingle();
-  const result = await setProductActive(client, id, isActive);
+  const row = await db.queryOne<Record<string, string | number>>("SELECT name FROM products WHERE id = ?", [id]).catch(() => null);
+  const result = await setProductActive(id, isActive);
 
   if (!result.error) {
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: isActive ? "activate" : "deactivate",
       entity_type: "product",
       entity_id: id,
@@ -104,12 +101,11 @@ export async function setProductActiveAction(id: string, isActive: boolean) {
 
 export async function setProductStockAction(id: string, quantity: number) {
   const { profile } = await requireAdmin();
-  const client = requireClient();
-  const { data: row } = await client.from("products").select("name").eq("id", id).maybeSingle();
-  const result = await setProductStock(client, id, quantity);
+  const row = await db.queryOne<Record<string, string | number>>("SELECT name FROM products WHERE id = ?", [id]).catch(() => null);
+  const result = await setProductStock(id, quantity);
 
   if (!result.error) {
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "adjust_stock",
       entity_type: "product",
       entity_id: id,
@@ -128,7 +124,6 @@ export async function setProductStockAction(id: string, quantity: number) {
 // references are removed — never an image a product, color or past order uses.
 export async function discardUploadsAction(urls: string[]) {
   await requireAdmin();
-  const client = requireClient();
 
   for (const url of urls.slice(0, 100)) {
     let pathname: string;
@@ -139,28 +134,31 @@ export async function discardUploadsAction(urls: string[]) {
     }
     if (!pathname.startsWith("/uploads/products/")) continue;
 
-    const [asCover, asExtra, asColorCover, asColorExtra, asOrderImage] = await Promise.all([
-      client.from("products").select("id", { count: "exact", head: true }).like("image_url", `%${pathname}`),
-      client.from("products").select("id", { count: "exact", head: true }).filter("images", "cs", JSON.stringify([url])),
-      client.from("product_colors").select("id", { count: "exact", head: true }).like("image_url", `%${pathname}`),
-      client.from("product_colors").select("id", { count: "exact", head: true }).filter("images", "cs", JSON.stringify([url])),
-      client.from("order_items").select("id", { count: "exact", head: true }).like("image_url", `%${pathname}`),
-    ]);
-    const inUse = [asCover, asExtra, asColorCover, asColorExtra, asOrderImage].some((result) => result.error || (result.count ?? 0) > 0);
+    // Same "is this file referenced anywhere?" check as before, as SQL. A lookup failure counts as "in use" (never delete on doubt).
+    let inUse = true;
+    try {
+      const row = await db.queryOne<{ n: string | number }>(
+        `SELECT (SELECT COUNT(*) FROM products WHERE image_url LIKE ? OR JSON_CONTAINS(images, JSON_QUOTE(?)))
+              + (SELECT COUNT(*) FROM product_colors WHERE image_url LIKE ? OR JSON_CONTAINS(images, JSON_QUOTE(?)))
+              + (SELECT COUNT(*) FROM order_items WHERE image_url LIKE ?) AS n`,
+        [`%${pathname}`, url, `%${pathname}`, url, `%${pathname}`]);
+      inUse = Number(row?.n ?? 1) > 0;
+    } catch {
+      inUse = true;
+    }
     if (inUse) continue;
 
     const target = resolveUploadPath(pathname.replace(/^\/uploads\//, "").split("/"));
-    if (target) await unlink(target).catch(() => {});
+    if (target && !UPLOADS_READ_ONLY) await unlink(target).catch(() => {});
   }
 }
 
 export async function createProductAction(input: ProductInput) {
   const { profile } = await requireAdmin();
-  const client = requireClient();
-  const result = await createProduct(client, input);
+  const result = await createProduct(input);
 
   if (!result.error && result.id) {
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "create",
       entity_type: "product",
       entity_id: result.id,
@@ -175,11 +173,10 @@ export async function createProductAction(input: ProductInput) {
 
 export async function updateProductAction(id: string, input: ProductInput) {
   const { profile } = await requireAdmin();
-  const client = requireClient();
-  const result = await updateProduct(client, id, input);
+  const result = await updateProduct(id, input);
 
   if (!result.error) {
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "update",
       entity_type: "product",
       entity_id: id,
@@ -194,11 +191,10 @@ export async function updateProductAction(id: string, input: ProductInput) {
 
 export async function createCategoryAction(input: CategoryInput) {
   const { profile } = await requireAdmin();
-  const client = requireClient();
-  const result = await createCategory(client, input);
+  const result = await createCategory(input);
 
   if (!result.error && result.id) {
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "create",
       entity_type: "category",
       entity_id: result.id,
@@ -213,11 +209,10 @@ export async function createCategoryAction(input: CategoryInput) {
 
 export async function updateCategoryAction(id: string, input: CategoryInput) {
   const { profile } = await requireAdmin();
-  const client = requireClient();
-  const result = await updateCategory(client, id, input);
+  const result = await updateCategory(id, input);
 
   if (!result.error) {
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "update",
       entity_type: "category",
       entity_id: id,
@@ -234,11 +229,10 @@ export async function reorderCategoriesAction(orderedIds: string[]) {
   const { profile } = await requireAdmin();
   if (orderedIds.length === 0 || orderedIds.length > 200) throw new Error("Invalid category list.");
 
-  const client = requireClient();
-  const result = await reorderCategories(client, orderedIds);
+  const result = await reorderCategories(orderedIds);
 
   if (!result.error) {
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "update",
       entity_type: "category",
       entity_id: orderedIds[0],
@@ -253,11 +247,10 @@ export async function reorderCategoriesAction(orderedIds: string[]) {
 
 export async function createCouponAction(input: CouponInput) {
   const { profile } = await requireSuperAdmin();
-  const client = requireClient();
-  const result = await createCoupon(client, input);
+  const result = await createCoupon(input);
 
   if (!result.error && result.id) {
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "create",
       entity_type: "coupon",
       entity_id: result.id,
@@ -270,11 +263,10 @@ export async function createCouponAction(input: CouponInput) {
 
 export async function updateCouponAction(id: string, input: CouponInput) {
   const { profile } = await requireSuperAdmin();
-  const client = requireClient();
-  const result = await updateCoupon(client, id, input);
+  const result = await updateCoupon(id, input);
 
   if (!result.error) {
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "update",
       entity_type: "coupon",
       entity_id: id,
@@ -287,12 +279,11 @@ export async function updateCouponAction(id: string, input: CouponInput) {
 
 export async function deleteCouponAction(id: string) {
   const { profile } = await requireSuperAdmin();
-  const client = requireClient();
-  const { data: row } = await client.from("coupons").select("code").eq("id", id).maybeSingle();
-  const result = await deleteCoupon(client, id);
+  const row = await db.queryOne<Record<string, string | number>>("SELECT code FROM coupons WHERE id = ?", [id]).catch(() => null);
+  const result = await deleteCoupon(id);
 
   if (!result.error) {
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "delete",
       entity_type: "coupon",
       entity_id: id,
@@ -305,11 +296,10 @@ export async function deleteCouponAction(id: string) {
 
 export async function createSupplierAction(input: SupplierInput) {
   const { profile } = await requireAdmin();
-  const client = requireClient();
-  const result = await createSupplier(client, input);
+  const result = await createSupplier(input);
 
   if (!result.error && result.id) {
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "create",
       entity_type: "supplier",
       entity_id: result.id,
@@ -322,11 +312,10 @@ export async function createSupplierAction(input: SupplierInput) {
 
 export async function updateSupplierAction(id: string, input: SupplierInput) {
   const { profile } = await requireAdmin();
-  const client = requireClient();
-  const result = await updateSupplier(client, id, input);
+  const result = await updateSupplier(id, input);
 
   if (!result.error) {
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "update",
       entity_type: "supplier",
       entity_id: id,
@@ -339,12 +328,11 @@ export async function updateSupplierAction(id: string, input: SupplierInput) {
 
 export async function createPurchaseAction(input: { supplier_id: string; purchase_date: string; notes: string; items: NewPurchaseItem[] }) {
   const { profile } = await requireAdmin();
-  const client = requireClient();
-  const result = await createPurchase(client, input);
+  const result = await createPurchase(input);
 
   if (!result.error && result.id) {
-    const { data: supplier } = await client.from("suppliers").select("name").eq("id", input.supplier_id).maybeSingle();
-    await logAdminAction(client, profile, {
+    const supplier = await db.queryOne<Record<string, string | number>>("SELECT name FROM suppliers WHERE id = ?", [input.supplier_id]).catch(() => null);
+    await logAdminAction(profile, {
       action: "create",
       entity_type: "purchase",
       entity_id: result.id,
@@ -359,11 +347,10 @@ export async function createPurchaseAction(input: { supplier_id: string; purchas
 
 export async function updateShippingRatesAction(updates: { id: string; shipping_fee: number; is_active: boolean }[]) {
   const { profile } = await requireAdmin();
-  const client = requireClient();
-  const result = await updateShippingRates(client, updates);
+  const result = await updateShippingRates(updates);
 
   if (!result.error) {
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "update",
       entity_type: "shipping_rate",
       entity_id: null,
@@ -376,13 +363,12 @@ export async function updateShippingRatesAction(updates: { id: string; shipping_
 
 export async function updateOrderStatusAction(id: string, status: string) {
   const { profile } = await requireAdmin();
-  const client = requireClient();
-  const { data: row } = await client.from("orders").select("order_number").eq("id", id).maybeSingle();
-  const result = await updateOrderStatus(client, id, status);
+  const row = await db.queryOne<Record<string, string | number>>("SELECT order_number FROM orders WHERE id = ?", [id]).catch(() => null);
+  const result = await updateOrderStatus(id, status);
 
   if (!result.error) {
     const orderLabel = (row as { order_number?: number } | null)?.order_number ?? id;
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "update_status",
       entity_type: "order",
       entity_id: id,
@@ -395,13 +381,12 @@ export async function updateOrderStatusAction(id: string, status: string) {
 
 export async function updatePaymentStatusAction(id: string, paymentStatus: string) {
   const { profile } = await requireAdmin();
-  const client = requireClient();
-  const { data: row } = await client.from("orders").select("order_number").eq("id", id).maybeSingle();
-  const result = await updatePaymentStatus(client, id, paymentStatus);
+  const row = await db.queryOne<Record<string, string | number>>("SELECT order_number FROM orders WHERE id = ?", [id]).catch(() => null);
+  const result = await updatePaymentStatus(id, paymentStatus);
 
   if (!result.error) {
     const orderLabel = (row as { order_number?: number } | null)?.order_number ?? id;
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "update_payment_status",
       entity_type: "order",
       entity_id: id,
@@ -414,13 +399,12 @@ export async function updatePaymentStatusAction(id: string, paymentStatus: strin
 
 export async function updateOrderConfirmedAction(id: string, confirmed: boolean) {
   const { profile } = await requireAdmin();
-  const client = requireClient();
-  const { data: row } = await client.from("orders").select("order_number").eq("id", id).maybeSingle();
-  const result = await updateOrderConfirmed(client, id, confirmed);
+  const row = await db.queryOne<Record<string, string | number>>("SELECT order_number FROM orders WHERE id = ?", [id]).catch(() => null);
+  const result = await updateOrderConfirmed(id, confirmed);
 
   if (!result.error) {
     const orderLabel = (row as { order_number?: number } | null)?.order_number ?? id;
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "update",
       entity_type: "order",
       entity_id: id,
@@ -433,13 +417,12 @@ export async function updateOrderConfirmedAction(id: string, confirmed: boolean)
 
 export async function updateOrderPrintedAction(id: string, printed: boolean) {
   const { profile } = await requireAdmin();
-  const client = requireClient();
-  const { data: row } = await client.from("orders").select("order_number").eq("id", id).maybeSingle();
-  const result = await updateOrderPrinted(client, id, printed);
+  const row = await db.queryOne<Record<string, string | number>>("SELECT order_number FROM orders WHERE id = ?", [id]).catch(() => null);
+  const result = await updateOrderPrinted(id, printed);
 
   if (!result.error) {
     const orderLabel = (row as { order_number?: number } | null)?.order_number ?? id;
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "update",
       entity_type: "order",
       entity_id: id,
@@ -452,11 +435,10 @@ export async function updateOrderPrintedAction(id: string, printed: boolean) {
 
 export async function createManualOrderAction(input: ManualOrderInput) {
   const { profile } = await requireAdmin();
-  const client = requireClient();
-  const result = await createManualOrder(client, input);
+  const result = await createManualOrder(input);
 
   if (!result.error && result.id) {
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "create",
       entity_type: "order",
       entity_id: result.id,
@@ -471,12 +453,11 @@ export async function createManualOrderAction(input: ManualOrderInput) {
 
 export async function setUserRoleAction(targetId: string, newRole: "customer" | "admin") {
   const { profile } = await requireSuperAdmin();
-  const client = requireClient();
-  const { data: target } = await client.from("profiles").select("full_name").eq("id", targetId).maybeSingle();
-  const result = await setUserRole(client, profile.id, targetId, newRole);
+  const target = await db.queryOne<Record<string, string | number>>("SELECT full_name FROM profiles WHERE id = ?", [targetId]).catch(() => null);
+  const result = await setUserRole(profile.id, targetId, newRole);
 
   if (!result.error) {
-    await logAdminAction(client, profile, {
+    await logAdminAction(profile, {
       action: "set_role",
       entity_type: "user",
       entity_id: targetId,

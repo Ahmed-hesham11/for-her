@@ -2,7 +2,7 @@ import { isProductId, META_CURRENCY, metaValue } from "@/lib/meta-pixel";
 import { buildUserData, type MetaEvent, type MetaSendResult, type OutboxContext } from "@/lib/meta-capi";
 
 // Delivery logic for the meta_event_outbox table (see the 20261031 migration).
-// Pure and dependency-injected: the Supabase-backed store lives in
+// Pure and dependency-injected: the MariaDB-backed store lives in
 // lib/meta-outbox-store.ts, and tests supply an in-memory one.
 
 export type OutboxRow = {
