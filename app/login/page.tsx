@@ -42,8 +42,8 @@ function LoginPageContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone_1: phone, password }),
       });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Unable to sign in right now.");
+      const body = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok || !body) throw new Error(body?.error ?? "Unable to sign in right now.");
 
       await refreshProfile();
       router.push(searchParams.get("redirect") || "/");

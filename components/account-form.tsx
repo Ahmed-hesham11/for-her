@@ -35,8 +35,8 @@ export function AccountForm({ initialProfile }: { initialProfile: ProfileFields 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(fields),
       });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Unable to update your profile right now.");
+      const body = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok || !body) throw new Error(body?.error ?? "Unable to update your profile right now.");
 
       setSuccess(t.auth.profileUpdated);
     } catch (updateFailure) {

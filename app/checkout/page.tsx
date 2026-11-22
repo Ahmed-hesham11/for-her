@@ -97,7 +97,7 @@ export default function CheckoutPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ items: items.map((item) => ({ product_id: item.id, quantity: item.quantity, color_id: item.colorId, size_id: item.sizeId })), coupon_code: appliedCoupon, governorate }),
         });
-        const result = await response.json() as ApiResponse;
+        const result = (await response.json().catch(() => ({}))) as ApiResponse;
         if (!response.ok || !result.quote) throw new Error(result.error ?? t.checkout.quoteFailure);
         if (active) setQuote(result.quote);
       } catch (quoteFailure) {
@@ -120,7 +120,7 @@ export default function CheckoutPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items: items.map((item) => ({ product_id: item.id, quantity: item.quantity, color_id: item.colorId, size_id: item.sizeId })), coupon_code: appliedCoupon, customer_name: fullName, phone_1: phone, phone_2: phoneSecondary, governorate, address, notes, payment_method: paymentMethod, request_id: requestId }),
       });
-      const result = await response.json() as ApiResponse;
+      const result = (await response.json().catch(() => ({}))) as ApiResponse;
       if (!response.ok || !result.order) throw new Error(result.error ?? t.checkout.orderFailure);
       // Server-confirmed order: value is the server's total, not client math.
       trackPurchase(result.order.order_id, result.order.total_amount, items.map((item) => ({ id: item.id, name: item.name, price: item.price, quantity: item.quantity })));
