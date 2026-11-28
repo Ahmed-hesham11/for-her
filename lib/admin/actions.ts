@@ -36,6 +36,7 @@ import { createSupplier, updateSupplier, type SupplierInput } from "@/lib/admin/
 import { setUserRole } from "@/lib/admin/users";
 import { db } from "@/lib/db";
 import { clearMemoCache } from "@/lib/memo-cache";
+import { saveShippingMessage } from "@/lib/store-settings";
 import { resolveUploadPath, UPLOADS_READ_ONLY } from "@/lib/uploads";
 
 // The storefront caches its catalog for 60s; drop that cache right after an
@@ -341,6 +342,22 @@ export async function createPurchaseAction(input: { supplier_id: string; purchas
   }
 
   if (!result.error) refreshStorefront();
+
+  return result;
+}
+
+export async function updateShippingMessageAction(message: string) {
+  const { profile } = await requireAdmin();
+  const result = await saveShippingMessage(String(message));
+
+  if (!result.error) {
+    await logAdminAction(profile, {
+      action: "update",
+      entity_type: "shipping_rate",
+      entity_id: null,
+      summary: String(message).trim() ? "حدّث رسالة الشحن للعملاء" : "أخفى رسالة الشحن للعملاء",
+    });
+  }
 
   return result;
 }

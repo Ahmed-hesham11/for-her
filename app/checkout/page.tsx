@@ -45,6 +45,7 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState<"cod" | "card">("cod");
   const [requestId] = useState(() => typeof crypto !== "undefined" ? crypto.randomUUID() : "checkout-request");
   const [governorates, setGovernorates] = useState<string[]>([]);
+  const [shippingMessage, setShippingMessage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -73,6 +74,7 @@ export default function CheckoutPage() {
       const response = await fetch("/api/shipping-rates");
       const body = await response.json().catch(() => null);
       if (active && body?.governorates) setGovernorates(body.governorates as string[]);
+      if (active && body?.message) setShippingMessage(body.message as string);
     }
     void loadGovernorates();
     return () => { active = false; };
@@ -148,7 +150,7 @@ export default function CheckoutPage() {
         <div className="mb-8 text-center"><p className="text-[0.7rem] uppercase tracking-[0.22em] text-[#7d6d69]">{t.checkout.eyebrow}</p><h1 className="brand-serif text-[3rem] leading-none text-[#1d1918]">{t.checkout.title}</h1></div>
         {isPlaced ? <div className="rounded-[24px] border border-[#dfece1] bg-[#eefaf3] p-10 text-center"><p className="text-[0.7rem] uppercase tracking-[0.2em] text-[#3f6f54]">{t.checkout.orderPlacedEyebrow}</p><h2 className="mt-4 brand-serif text-[2.8rem] leading-none text-[#1d1918]">{t.checkout.thankYou}</h2><p className="mt-3 text-[#53675b]">{t.checkout.orderConfirmed(orderResult?.order_number ?? orderResult?.order_id.slice(0, 8) ?? "")}</p><div className="mt-6 flex justify-center gap-3"><Link href="/orders" className="rounded-full bg-[#1d1a19] px-5 py-3 text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-white">{t.header.myOrders}</Link><Link href="/products" className="rounded-full border border-[#221d1b] px-5 py-3 text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#1d1a19]">{t.common.continueShopping}</Link></div></div> : <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="space-y-6 rounded-[24px] border border-[#ebddd5] bg-[#fbf7f4] p-5 md:p-6">
-            <section><h2 className="mb-4 text-[0.75rem] font-medium uppercase tracking-[0.18em] text-[#766a67]">{t.checkout.shippingInformation}</h2>{isLoadingProfile ? <p className="mb-3 text-xs uppercase tracking-[0.14em] text-[#786d6a]">{t.checkout.loadingSavedInfo}</p> : null}<div className="grid gap-4 md:grid-cols-2">
+            <section><h2 className="mb-4 text-[0.75rem] font-medium uppercase tracking-[0.18em] text-[#766a67]">{t.checkout.shippingInformation}</h2>{shippingMessage ? <p dir="auto" className="mb-4 whitespace-pre-line break-words rounded-[18px] border border-[#e7c9c1] bg-[#fdf3f1] px-4 py-3 text-sm leading-6 text-[#7a3a32]">{shippingMessage}</p> : null}{isLoadingProfile ? <p className="mb-3 text-xs uppercase tracking-[0.14em] text-[#786d6a]">{t.checkout.loadingSavedInfo}</p> : null}<div className="grid gap-4 md:grid-cols-2">
               <label className="space-y-2 text-sm text-[#4a4240]"><span>{t.checkout.fullName}</span><input type="text" value={fullName} onChange={(event) => setFullName(event.target.value)} className="w-full rounded-full border border-[#e5d7d1] bg-white px-4 py-3 outline-none" required /></label>
               <label className="space-y-2 text-sm text-[#4a4240]"><span>{t.checkout.phone1}</span><input type="text" value={phone} onChange={(event) => setPhone(event.target.value)} className="w-full rounded-full border border-[#e5d7d1] bg-white px-4 py-3 outline-none" required /></label>
               <label className="space-y-2 text-sm text-[#4a4240]"><span>{t.checkout.phone2}</span><input type="text" value={phoneSecondary} onChange={(event) => setPhoneSecondary(event.target.value)} className="w-full rounded-full border border-[#e5d7d1] bg-white px-4 py-3 outline-none" /></label>

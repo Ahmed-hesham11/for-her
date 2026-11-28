@@ -288,15 +288,18 @@ export function ProductDetailClient({
           <div className="mb-6 text-center">
             <h2 className="brand-serif text-[2.5rem] leading-none text-[#1d1918]">{t.productDetail.relatedProducts}</h2>
           </div>
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-4">
             {related.map((item) => (
-              <Link key={item.id} href={`/product/${item.id}`} className="group overflow-hidden rounded-[18px] border border-[#ebddd5] bg-[#fffaf7] p-2 shadow-[0_14px_30px_rgba(45,29,23,0.04)] transition hover:-translate-y-1">
-                <Image src={item.image} alt={item.name} width={640} height={448} sizes="(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw" className="h-56 w-full rounded-[14px] object-cover" />
-                <div className="px-2 py-4">
-                  <p className="text-[0.7rem] uppercase tracking-[0.18em] text-[#82716b]">{item.category}</p>
-                  <h3 className="mt-2 text-lg font-medium text-[#211d1b]">{item.name}</h3>
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className="text-lg font-semibold">{formatEgp(item.price)}</span>
+              <Link key={item.id} href={`/product/${item.id}`} className="group flex min-w-0 flex-col overflow-hidden rounded-[18px] border border-[#ebddd5] bg-[#fffaf7] p-2 shadow-[0_14px_30px_rgba(45,29,23,0.04)] transition hover:-translate-y-1">
+                {/* object-contain: product photos come in different shapes, and the whole picture must stay visible. */}
+                <div className="relative aspect-[4/5] overflow-hidden rounded-[14px] bg-[#f4ece8]">
+                  <Image src={item.image} alt={item.name} fill sizes="(min-width: 1400px) 330px, (min-width: 1024px) 25vw, 50vw" className="object-contain" />
+                </div>
+                <div className="flex flex-1 flex-col px-1 py-3 sm:px-2 sm:py-4">
+                  <p className="text-[0.62rem] uppercase tracking-[0.18em] text-[#82716b] sm:text-[0.7rem]">{item.category}</p>
+                  <h3 className="mt-2 break-words text-base font-medium text-[#211d1b] sm:text-lg">{item.name}</h3>
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-3">
+                    <span className="text-base font-semibold sm:text-lg">{formatEgp(item.price)}</span>
                     <span className="text-[0.66rem] uppercase tracking-[0.15em] text-[#1d1a19]">{t.productDetail.view}</span>
                   </div>
                 </div>

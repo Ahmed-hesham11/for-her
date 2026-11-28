@@ -3,8 +3,8 @@ import Link from "next/link";
 import { DashboardSection } from "@/components/admin/dashboard-section";
 import { OrderConfirmToggle } from "@/components/admin/order-confirm-toggle";
 import { OrderStatusSelect } from "@/components/admin/order-status-select";
+import { OrderDetailPrintLink } from "@/components/admin/order-print-status";
 import { WhatsAppConfirmButton } from "@/components/admin/whatsapp-confirm-button";
-import { PrintIcon } from "@/components/icons";
 import { getAdminOrderById } from "@/lib/admin/orders";
 import { ORDER_SOURCE_LABELS_AR } from "@/lib/admin/status-labels-ar";
 import { formatEgp } from "@/lib/currency";
@@ -33,17 +33,7 @@ export default async function AdminOrderDetailPage({
           <h1 className="brand-serif text-[2.6rem] leading-none text-[#1d1918]">طلب #{order.order_number ?? order.id.slice(0, 8)}</h1>
           <p className="mt-1 text-sm text-[#8a7c78]">تم الطلب في {formatDateTime(order.created_at)}</p>
         </div>
-        <a
-          href={`/admin/orders/${order.id}/print`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`inline-flex items-center gap-2 rounded-full px-5 py-3 text-[0.72rem] font-semibold uppercase tracking-[0.18em] transition ${
-            order.printed ? "bg-[#dcefe1] text-[#296b45] hover:bg-[#cbe6d5]" : "bg-[#f6dcd6] text-[#8a3f34] hover:bg-[#f0c9c1]"
-          }`}
-        >
-          <PrintIcon className="h-4 w-4" />
-          {order.printed ? "تمت الطباعة" : "طباعة فاتورة الشحن"}
-        </a>
+        <OrderDetailPrintLink orderId={order.id} printed={order.printed} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">

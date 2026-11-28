@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AdminTable } from "@/components/admin/admin-table";
 import { EmptyState } from "@/components/admin/empty-state";
 import { OrderConfirmToggle } from "@/components/admin/order-confirm-toggle";
+import { usePrintedOrderIds } from "@/components/admin/order-print-status";
 import { OrderStatusSelect } from "@/components/admin/order-status-select";
 import { WhatsAppConfirmButton } from "@/components/admin/whatsapp-confirm-button";
 import { PrintLinkButton } from "@/components/admin/print-link-button";
@@ -16,6 +17,7 @@ import { formatDate } from "@/lib/format-date";
 export function OrdersTable({ orders }: { orders: AdminOrderListItem[] }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const printedIds = usePrintedOrderIds();
 
   if (orders.length === 0) {
     return <EmptyState title="لم يتم العثور على طلبات." description="جرّب تعديل البحث أو عوامل التصفية." />;
@@ -89,7 +91,7 @@ export function OrdersTable({ orders }: { orders: AdminOrderListItem[] }) {
               <WhatsAppConfirmButton phone={order.phone_1} customerName={order.customer_name} orderNumber={order.order_number} totalAmount={order.total_amount} />
             </td>
             <td className="whitespace-nowrap px-4 py-3" onClick={(event) => event.stopPropagation()}>
-              <PrintLinkButton orderId={order.id} printed={order.printed} />
+              <PrintLinkButton orderId={order.id} printed={order.printed || printedIds.has(order.id)} />
             </td>
           </tr>
         ))}
