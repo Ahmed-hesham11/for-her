@@ -39,7 +39,7 @@ export function ProductCard({ product, style, className }: { product: Product; s
   return (
     <article className={`group flex min-w-0 flex-col ${className ?? ""}`} style={style}>
       <div className="relative aspect-[4/5] overflow-hidden bg-[#eee5de]">
-        <Link href={`/product/${product.id}`} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a06f5c] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f8f2ee]">
+        <Link href={`/product/${product.id}`} className="flex h-full w-full items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a06f5c] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f8f2ee]">
           {imageFailed ? (
             <div className="flex h-full w-full flex-col items-center justify-center bg-[#eee5de] px-4 text-center text-[#8e766d]" role="img" aria-label={`${product.name} image unavailable`}>
               <span className="brand-serif text-2xl tracking-[0.08em] text-[#92786d]">FOR HER</span>
@@ -52,7 +52,7 @@ export function ProductCard({ product, style, className }: { product: Product; s
               src={displayImage}
               alt={product.name}
               onError={() => setFailedImage(displayImage)}
-              className="h-full w-full object-cover object-top transition-transform duration-[700ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
+              className="h-auto max-h-full w-full object-cover object-top transition-transform duration-[700ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
             />
           )}
         </Link>
