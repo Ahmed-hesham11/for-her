@@ -62,6 +62,8 @@ export type OrderListParams = {
   paymentStatus?: string;
   categoryId?: string;
   productId?: string;
+  // Free text matched against the product name written on the order lines (also finds custom/off-catalog lines).
+  productName?: string;
   dateFrom?: string;
   dateTo?: string;
   sortDir?: "asc" | "desc";
@@ -98,6 +100,13 @@ export async function getAdminOrders(params: OrderListParams = {}): Promise<Orde
     if (params.productId && UUID_RE.test(params.productId)) {
       where.push("o.id IN (SELECT oi.order_id FROM order_items oi WHERE oi.product_id = ?)");
       values.push(params.productId);
+    }
+    if (params.productName) {
+      const words = sanitizeForPostgrest(params.productName).split(" ").filter(Boolean).slice(0, 8);
+      if (words.length) {
+        where.push(`o.id IN (SELECT oi.order_id FROM order_items oi WHERE ${words.map(() => "oi.product_name LIKE ?").join(" AND ")})`);
+        values.push(...words.map(likeTerm));
+      }
     }
     if (params.search) {
       // Order numbers are displayed as "#1001", so accept the leading "#" too.

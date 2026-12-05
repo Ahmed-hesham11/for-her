@@ -24,6 +24,7 @@ export default async function AdminOrdersPage({
       paymentStatus: params.payment,
       categoryId: params.category,
       productId: params.product,
+      productName: params.product_q,
       dateFrom: params.from,
       dateTo: params.to,
       page,

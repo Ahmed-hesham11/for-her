@@ -33,6 +33,15 @@ export function OrderFilters({ categories, products }: { categories: CategoryTre
     router.push(`${pathname}?${params.toString()}`);
   }
 
+  // Picking a product and typing a free product-name search are mutually exclusive.
+  function setProductFilter(productId: string, productText: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (productId) params.set("product", productId); else params.delete("product");
+    if (productText) params.set("product_q", productText); else params.delete("product_q");
+    params.delete("page");
+    router.push(`${pathname}?${params.toString()}`);
+  }
+
   return (
     <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-center">
       <form
@@ -65,7 +74,7 @@ export function OrderFilters({ categories, products }: { categories: CategoryTre
         ))}
       </select>
 
-      <ProductFilterPicker products={products} value={searchParams.get("product") ?? ""} onChange={(id) => updateParam("product", id)} />
+      <ProductFilterPicker products={products} value={searchParams.get("product") ?? ""} text={searchParams.get("product_q") ?? ""} onChange={(id, text) => setProductFilter(id, text)} />
 
       <select className={`${SELECT_CLASS} w-full sm:w-auto`} defaultValue={searchParams.get("payment") ?? ""} onChange={(event) => updateParam("payment", event.target.value)}>
         <option value="">كل طرق الدفع</option>

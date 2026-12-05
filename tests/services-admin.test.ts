@@ -235,6 +235,14 @@ describe("admin services on real MariaDB", { skip: appDbSkip }, () => {
     assert.equal((await m.orders.getAdminOrders({ productId: IDS.prodPlain })).total, 0);
     assert.equal((await m.orders.getAdminOrders({ productId: IDS.prodEmoji, status: "pending" })).total, 0);
     assert.equal((await m.orders.getAdminOrders({ productId: "x' OR 1=1 --" })).total, 1);
+    // free-text product name: matches the name written on the line (all words, any order), not customer fields
+    const emojiName = (await dbm.db.queryOne<{ product_name: string }>("SELECT product_name FROM order_items WHERE order_id = ?", [o.order_id]))!.product_name;
+    const firstWord = emojiName.split(" ")[0];
+    assert.equal((await m.orders.getAdminOrders({ productName: firstWord })).total, 1);
+    assert.equal((await m.orders.getAdminOrders({ productName: "zzz-no-such-product" })).total, 0);
+    assert.equal((await m.orders.getAdminOrders({ productName: "Alice" })).total, 0); // customer name is not a product name
+    assert.equal((await m.orders.getAdminOrders({ productName: firstWord, status: "pending" })).total, 0);
+    assert.equal((await m.orders.getAdminOrders({ productName: "%" })).total, 1); // blank after sanitising -> no filter
     assert.equal((await m.orders.getAdminOrders({ categoryId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaff" })).total, 0);
     const today = new Date().toISOString().slice(0, 10);
     assert.equal((await m.orders.getAdminOrders({ dateFrom: today, dateTo: today })).total, 1);
