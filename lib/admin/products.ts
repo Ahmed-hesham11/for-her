@@ -183,6 +183,17 @@ export async function getProductOptions(): Promise<ProductOption[]> {
   }
 }
 
+export type ProductImageOption = ProductOption & { image_url: string | null };
+
+// Name + thumbnail for every product (active or not) — backs the orders page product filter.
+export async function getProductImageOptions(): Promise<ProductImageOption[]> {
+  try {
+    return await db.query<ProductImageOption>("SELECT id, name, image_url FROM products ORDER BY name ASC, id ASC");
+  } catch {
+    return [];
+  }
+}
+
 export type ProductPricedOption = { id: string; name: string; selling_price: number; stock_quantity: number; image_url: string | null; colors: { id: string; name: string; image_url: string | null }[] };
 
 // Only active products — this backs the manual/social order form's product

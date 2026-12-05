@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ProductOption } from "@/lib/admin/products";
+import type { ProductImageOption } from "@/lib/admin/products";
 import { matchesSearch } from "@/lib/search";
 
 // Its own product field, separate from the order-number/customer search.
@@ -9,7 +9,7 @@ import { matchesSearch } from "@/lib/search";
 // (exact filter) or press Enter / the "search for" row to match that text
 // against the product names written on the order lines (finds custom items
 // too). "كل المنتجات" clears. A native <select> can't be searched.
-export function ProductFilterPicker({ products, value, text, onChange }: { products: ProductOption[]; value: string; text: string; onChange: (id: string, text: string) => void }) {
+export function ProductFilterPicker({ products, value, text, onChange }: { products: ProductImageOption[]; value: string; text: string; onChange: (id: string, text: string) => void }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -85,9 +85,16 @@ export function ProductFilterPicker({ products, value, text, onChange }: { produ
               key={product.id}
               type="button"
               onClick={() => choose(product.id)}
-              className={`block w-full truncate px-3 py-2 text-right text-sm text-[#2b201d] transition hover:bg-[#f7f1ee] ${product.id === value ? "bg-[#f2e7df]" : ""}`}
+              className={`flex w-full items-center gap-2 px-3 py-2 text-right text-sm text-[#2b201d] transition hover:bg-[#f7f1ee] ${product.id === value ? "bg-[#f2e7df]" : ""}`}
             >
-              {product.name}
+              <span className="h-8 w-8 shrink-0 overflow-hidden rounded-[6px] bg-[#f1e7e0]">
+                {product.image_url ? (
+                  // Product images can come from any host, not just the allow-listed next/image hosts.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={product.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                ) : null}
+              </span>
+              <span className="min-w-0 flex-1 truncate">{product.name}</span>
             </button>
           ))}
         </div>

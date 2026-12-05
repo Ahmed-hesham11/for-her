@@ -5,7 +5,7 @@ import { OrderFilters } from "@/components/admin/order-filters";
 import { OrdersTable } from "@/components/admin/orders-table";
 import { Pagination } from "@/components/admin/pagination";
 import { getAdminOrders } from "@/lib/admin/orders";
-import { getCategoryOptions, getProductOptions } from "@/lib/admin/products";
+import { getCategoryOptions, getProductImageOptions } from "@/lib/admin/products";
 
 export default async function AdminOrdersPage({
   searchParams,
@@ -17,7 +17,7 @@ export default async function AdminOrdersPage({
 
   const [categories, products, result] = await Promise.all([
     getCategoryOptions(),
-    getProductOptions(),
+    getProductImageOptions(),
     getAdminOrders({
       search: params.search,
       status: params.status,

@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLiveSearch } from "@/components/use-live-search";
 import { ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/admin/order-constants";
 import { ProductFilterPicker } from "@/components/admin/product-filter-picker";
-import type { CategoryTreeOption, ProductOption } from "@/lib/admin/products";
+import type { CategoryTreeOption, ProductImageOption } from "@/lib/admin/products";
 import { ORDER_STATUS_LABELS_AR, PAYMENT_STATUS_LABELS_AR } from "@/lib/admin/status-labels-ar";
 
 const SELECT_CLASS = "rounded-full border border-[#e4d4cd] bg-white px-4 py-2 text-sm text-[#2f2725] outline-none focus:border-[#c8a78f]";
@@ -16,7 +16,7 @@ function todayIso(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
-export function OrderFilters({ categories, products }: { categories: CategoryTreeOption[]; products: ProductOption[] }) {
+export function OrderFilters({ categories, products }: { categories: CategoryTreeOption[]; products: ProductImageOption[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
