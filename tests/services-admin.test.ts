@@ -12,7 +12,7 @@ let dbm: typeof import("../lib/db");
 const n = async (sql: string, params: unknown[] = []) => Number(((await dbm.db.queryOne<{ n: string | number }>(sql, params)) as { n: string | number }).n);
 
 async function clean() {
-  for (const t of ["order_items", "meta_event_outbox", "orders", "cart_items", "carts", "purchase_items", "purchases", "supplier_products", "wishlists", "admin_audit_log"]) await dbm.db.execute(`DELETE FROM ${t}`);
+  for (const t of ["order_items", "meta_event_outbox", "orders", "cart_items", "carts", "purchase_items", "purchases", "supplier_products", "wishlists", "admin_audit_log", "store_settings"]) await dbm.db.execute(`DELETE FROM ${t}`);
   await dbm.db.execute("DELETE FROM products WHERE id NOT IN (?, ?, ?, ?, ?)", [IDS.prodPlain, IDS.prodColors, IDS.prodSizes, IDS.prodInactive, IDS.prodEmoji]);
   await dbm.db.execute("DELETE FROM categories WHERE id <> ?", [IDS.catA]);
   await dbm.db.execute("DELETE FROM suppliers WHERE id <> ?", [IDS.supplier]);
@@ -50,6 +50,81 @@ describe("admin services on real MariaDB", { skip: appDbSkip }, () => {
   });
   after(async () => { if (appDbEnabled) await dbm.closePool(); });
   beforeEach(clean);
+
+  // ------------------------------------------------------------------ supplier termination
+  test("terminateSupplier: deactivates supplier + its exclusive products, keeps products shared with another active supplier", async () => {
+    const other = (await m.suppliers.createSupplier({ name: "Other", phone: "", email: "", address: "", notes: "", is_active: true })).id;
+    const dead = (await m.suppliers.createSupplier({ name: "Dead", phone: "", email: "", address: "", notes: "", is_active: true })).id;
+    const link = (s: string, p: string) => dbm.db.execute("INSERT INTO supplier_products (id, supplier_id, product_id, purchase_price) VALUES (UUID(), ?, ?, 5)", [s, p]);
+    await link(dead, IDS.prodPlain);      // exclusive -> off
+    await link(dead, IDS.prodColors);     // shared with active "other" -> stays
+    await link(other, IDS.prodColors);
+    await link(IDS.supplier, IDS.prodSizes); // unrelated supplier's product -> untouched
+    const active = (id: string) => n("SELECT is_active AS n FROM products WHERE id = ?", [id]);
+    const sup = (id: string) => n("SELECT is_active AS n FROM suppliers WHERE id = ?", [id]);
+
+    const r = await m.suppliers.terminateSupplier(dead);
+    assert.equal(r.error, null);
+    assert.equal(r.deactivated, 1);
+    assert.equal(r.kept, 1);
+    assert.equal(await sup(dead), 0);
+    assert.equal(await sup(other), 1);
+    assert.equal(await sup(IDS.supplier), 1);
+    assert.equal(await active(IDS.prodPlain), 0);
+    assert.equal(await active(IDS.prodColors), 1);
+    assert.equal(await active(IDS.prodSizes), 1);
+    assert.equal(await n("SELECT COUNT(*) AS n FROM supplier_products WHERE supplier_id = ?", [dead]), 2); // links/history kept
+
+    // Shared product whose other supplier is already inactive is NOT protected.
+    await dbm.db.execute("UPDATE suppliers SET is_active = 0 WHERE id = ?", [other]);
+    await dbm.db.execute("UPDATE suppliers SET is_active = 1 WHERE id = ?", [dead]);
+    const r2 = await m.suppliers.terminateSupplier(dead);
+    assert.equal(r2.deactivated, 2);
+    assert.equal(await active(IDS.prodColors), 0);
+
+    // Idempotent, and unknown supplier errors without touching anything.
+    assert.equal((await m.suppliers.terminateSupplier(dead)).error, null);
+    assert.equal((await m.suppliers.terminateSupplier("f0000000-0000-4000-8000-0000000000ee")).error, "SUPPLIER_NOT_FOUND");
+    assert.equal(await active(IDS.prodSizes), 1);
+  });
+
+  test("restoreSupplier: re-enables the supplier and only the products the termination switched off", async () => {
+    const mk = async (name: string) => (await m.suppliers.createSupplier({ name, phone: "", email: "", address: "", notes: "", is_active: true })).id;
+    const a = await mk("A"), b = await mk("B");
+    const link = (s: string, p: string) => dbm.db.execute("INSERT INTO supplier_products (id, supplier_id, product_id, purchase_price) VALUES (UUID(), ?, ?, 5)", [s, p]);
+    await link(a, IDS.prodPlain);   // only A
+    await link(a, IDS.prodColors);  // shared A+B
+    await link(b, IDS.prodColors);
+    await link(a, IDS.prodSizes);   // hidden manually before -> must stay hidden
+    await dbm.db.execute("UPDATE products SET is_active = 0 WHERE id = ?", [IDS.prodSizes]);
+    const active = (id: string) => n("SELECT is_active AS n FROM products WHERE id = ?", [id]);
+
+    // simple round trip
+    await m.suppliers.terminateSupplier(a);
+    assert.equal(await active(IDS.prodPlain), 0);
+    const r = await m.suppliers.restoreSupplier(a);
+    assert.equal(r.error, null);
+    assert.equal(r.reactivated, 1);
+    assert.equal(await n("SELECT is_active AS n FROM suppliers WHERE id = ?", [a]), 1);
+    assert.equal(await active(IDS.prodPlain), 1);
+    assert.equal(await active(IDS.prodColors), 1);
+    assert.equal(await active(IDS.prodSizes), 0);
+    assert.equal(await n("SELECT COUNT(*) AS n FROM store_settings WHERE name LIKE 'supplier_term:%'"), 0);
+
+    // A ends (colors survives thanks to B), then B ends (colors goes off), then A comes back -> colors back on
+    await m.suppliers.terminateSupplier(a);
+    assert.equal(await active(IDS.prodColors), 1);
+    await m.suppliers.terminateSupplier(b);
+    assert.equal(await active(IDS.prodColors), 0);
+    const r2 = await m.suppliers.restoreSupplier(a);
+    assert.equal(r2.reactivated, 2); // plain + colors
+    assert.equal(await active(IDS.prodColors), 1);
+    assert.equal(await active(IDS.prodSizes), 0);
+
+    // restoring something never terminated is harmless; unknown id errors
+    assert.equal((await m.suppliers.restoreSupplier(b)).error, null);
+    assert.equal((await m.suppliers.restoreSupplier("f0000000-0000-4000-8000-0000000000ee")).error, "SUPPLIER_NOT_FOUND");
+  });
 
   // ------------------------------------------------------------------ purchases
   test("purchase: created as 'received', total exact, stock added and purchase_price updated", async () => {
@@ -96,6 +171,21 @@ describe("admin services on real MariaDB", { skip: appDbSkip }, () => {
     customer_name: " Sara ", phone_1: "01234567890", phone_2: "", governorate: "Cairo", address: "Street", payment_method: "cod", notes: "", discount: 0, items, ...over });
   const line = (product_id: string | null, quantity: number, over: Record<string, unknown> = {}) => ({ product_id, custom_name: null, unit_price: null, image_url: null, quantity, ...over });
 
+  test("social order invoice page name: stored only when given, shown only on that order, validated", async () => {
+    const a = await manual([line(IDS.prodPlain, 1)], { invoice_page_name: "  Lovely Page  " });
+    const b = await manual([line(IDS.prodPlain, 1)]);
+    const c = await manual([line(IDS.prodPlain, 1)], { invoice_page_name: "   " });
+    assert.equal((await m.orders.getAdminOrderById(a.id)).order.invoice_page_name, "Lovely Page");
+    assert.equal((await m.orders.getAdminOrderById(b.id)).order.invoice_page_name, null);
+    assert.equal((await m.orders.getAdminOrderById(c.id)).order.invoice_page_name, null);
+    assert.equal(await n("SELECT COUNT(*) AS n FROM store_settings WHERE name LIKE 'order_page:%'"), 1);
+    const tooLong = await manual([line(IDS.prodPlain, 1)], { invoice_page_name: "x".repeat(61) });
+    assert.match(tooLong.error, /أطول/);
+    // website orders never read it
+    const web = await m.svc.createSecureOrder({ userId: IDS.userA, items: [{ product_id: IDS.prodEmoji, quantity: 1 }], governorate: "Cairo", customerName: "Alice A", phone1: "01000000001", address: "a", paymentMethod: "cod" });
+    assert.equal((await m.orders.getAdminOrderById(web.order_id)).order.invoice_page_name, null);
+  });
+
   test("manual order: source=social, user_id NULL, shipping + clamped discount, stock deducted (floor 0), no Meta outbox row", async () => {
     const r = await manual([line(IDS.prodPlain, 7), line(IDS.prodColors, 1, { unit_price: 1, color_id: IDS.colorBlue })], { discount: 1_000_000 });
     assert.equal(r.error, null);
@@ -140,6 +230,11 @@ describe("admin services on real MariaDB", { skip: appDbSkip }, () => {
     assert.equal((await m.orders.getAdminOrders({ paymentStatus: "paid", search: "Alice" })).total, 1);
     assert.equal((await m.orders.getAdminOrders({ search: `#${o.order_number}` })).total, 1);
     assert.equal((await m.orders.getAdminOrders({ categoryId: IDS.catA })).total, 1);
+    // product filter: matches orders containing that product, combines with other filters, ignores junk ids
+    assert.equal((await m.orders.getAdminOrders({ productId: IDS.prodEmoji })).total, 1);
+    assert.equal((await m.orders.getAdminOrders({ productId: IDS.prodPlain })).total, 0);
+    assert.equal((await m.orders.getAdminOrders({ productId: IDS.prodEmoji, status: "pending" })).total, 0);
+    assert.equal((await m.orders.getAdminOrders({ productId: "x' OR 1=1 --" })).total, 1);
     assert.equal((await m.orders.getAdminOrders({ categoryId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaff" })).total, 0);
     const today = new Date().toISOString().slice(0, 10);
     assert.equal((await m.orders.getAdminOrders({ dateFrom: today, dateTo: today })).total, 1);

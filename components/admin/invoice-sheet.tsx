@@ -16,7 +16,7 @@ export function InvoiceSheet({ order, items, className = "" }: { order: AdminOrd
     <div className={`rounded-[20px] border border-[#eadfd7] bg-white p-8 shadow-[0_18px_50px_rgba(64,39,31,0.08)] print:rounded-none print:border-0 print:shadow-none ${className}`}>
       <div className="flex items-start justify-between border-b border-[#eadfd7] pb-6">
         <div>
-          <p className="brand-serif text-[1.9rem] leading-none text-[#1d1918]">FOR HER</p>
+          <p className="brand-serif text-[1.9rem] leading-none text-[#1d1918]">{order.invoice_page_name || "FOR HER"}</p>
           <p className="mt-1 flex items-center gap-1.5 text-[0.72rem] text-[#4a7a5c]">
             <WhatsAppIcon className="h-3.5 w-3.5" />
             {STORE_WHATSAPP_DISPLAY}

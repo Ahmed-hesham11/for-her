@@ -3,6 +3,7 @@ import Link from "next/link";
 import { DashboardSection } from "@/components/admin/dashboard-section";
 import { ErrorState } from "@/components/admin/empty-state";
 import { SupplierForm } from "@/components/admin/supplier-form";
+import { TerminateSupplierButton } from "@/components/admin/terminate-supplier-button";
 import { SupplierProductsTable } from "@/components/admin/supplier-products-table";
 import { getProductsSuppliedBySupplier } from "@/lib/admin/purchases";
 import { getAdminSupplierById } from "@/lib/admin/suppliers";
@@ -46,6 +47,8 @@ export default async function EditSupplierPage({
           is_active: supplier.is_active,
         }}
       />
+
+      <TerminateSupplierButton supplierId={supplier.id} supplierName={supplier.name} isActive={supplier.is_active} />
 
       {suppliedProducts.error ? (
         <ErrorState message={`تعذّر تحميل منتجات هذا المورد: ${suppliedProducts.error}`} />

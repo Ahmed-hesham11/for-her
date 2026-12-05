@@ -32,7 +32,7 @@ import { createProduct, updateProduct, setProductActive, setProductStock, type P
 import { createPurchase, type NewPurchaseItem } from "@/lib/admin/purchases";
 import { updateShippingRates } from "@/lib/admin/shipping";
 import { ORDER_STATUS_LABELS_AR, PAYMENT_STATUS_LABELS_AR } from "@/lib/admin/status-labels-ar";
-import { createSupplier, updateSupplier, type SupplierInput } from "@/lib/admin/suppliers";
+import { createSupplier, restoreSupplier, terminateSupplier, updateSupplier, type SupplierInput } from "@/lib/admin/suppliers";
 import { setUserRole } from "@/lib/admin/users";
 import { db } from "@/lib/db";
 import { clearMemoCache } from "@/lib/memo-cache";
@@ -322,6 +322,42 @@ export async function updateSupplierAction(id: string, input: SupplierInput) {
       entity_id: id,
       summary: `عدّل المورد "${input.name}"`,
     });
+  }
+
+  return result;
+}
+
+export async function terminateSupplierAction(id: string) {
+  const { profile } = await requireAdmin();
+  const row = await db.queryOne<{ name?: string }>("SELECT name FROM suppliers WHERE id = ?", [id]).catch(() => null);
+  const result = await terminateSupplier(id);
+
+  if (!result.error) {
+    await logAdminAction(profile, {
+      action: "deactivate",
+      entity_type: "supplier",
+      entity_id: id,
+      summary: `أنهى التعاقد مع المورد "${row?.name ?? id}" وعطّل ${result.deactivated} منتج (وأبقى ${result.kept} منتج مشترك مع موردين آخرين)`,
+    });
+    refreshStorefront();
+  }
+
+  return result;
+}
+
+export async function restoreSupplierAction(id: string) {
+  const { profile } = await requireAdmin();
+  const row = await db.queryOne<{ name?: string }>("SELECT name FROM suppliers WHERE id = ?", [id]).catch(() => null);
+  const result = await restoreSupplier(id);
+
+  if (!result.error) {
+    await logAdminAction(profile, {
+      action: "activate",
+      entity_type: "supplier",
+      entity_id: id,
+      summary: `أعاد التعاقد مع المورد "${row?.name ?? id}" وفعّل ${result.reactivated} منتج`,
+    });
+    refreshStorefront();
   }
 
   return result;

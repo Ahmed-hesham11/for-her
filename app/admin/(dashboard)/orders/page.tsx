@@ -5,7 +5,7 @@ import { OrderFilters } from "@/components/admin/order-filters";
 import { OrdersTable } from "@/components/admin/orders-table";
 import { Pagination } from "@/components/admin/pagination";
 import { getAdminOrders } from "@/lib/admin/orders";
-import { getCategoryOptions } from "@/lib/admin/products";
+import { getCategoryOptions, getProductOptions } from "@/lib/admin/products";
 
 export default async function AdminOrdersPage({
   searchParams,
@@ -15,13 +15,15 @@ export default async function AdminOrdersPage({
   const params = await searchParams;
   const page = Math.max(1, Number(params.page) || 1);
 
-  const [categories, result] = await Promise.all([
+  const [categories, products, result] = await Promise.all([
     getCategoryOptions(),
+    getProductOptions(),
     getAdminOrders({
       search: params.search,
       status: params.status,
       paymentStatus: params.payment,
       categoryId: params.category,
+      productId: params.product,
       dateFrom: params.from,
       dateTo: params.to,
       page,
@@ -45,7 +47,7 @@ export default async function AdminOrdersPage({
       </div>
 
       <DashboardSection title="عوامل التصفية">
-        <OrderFilters categories={categories} />
+        <OrderFilters categories={categories} products={products} />
       </DashboardSection>
 
       {result.error ? (

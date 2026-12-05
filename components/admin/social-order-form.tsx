@@ -11,6 +11,8 @@ import type { AdminShippingRate } from "@/lib/admin/shipping";
 import { formatEgp } from "@/lib/currency";
 
 const INPUT_CLASS = "w-full rounded-full border border-[#e4d4cd] bg-white px-4 py-2.5 text-sm outline-none focus:border-[#c8a78f]";
+// Mirrors INVOICE_PAGE_NAME_MAX in lib/admin/orders.ts (server-side check is the real one).
+const INVOICE_PAGE_NAME_MAX = 60;
 const LABEL_CLASS = "text-[0.72rem] text-[#7a6762]";
 
 type LineItem = {
@@ -50,6 +52,8 @@ export function SocialOrderForm({ products, shippingRates }: { products: Product
   const [address, setAddress] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"cod" | "card">("cod");
   const [notes, setNotes] = useState("");
+  const [isOtherPage, setIsOtherPage] = useState(false);
+  const [pageName, setPageName] = useState("");
   const [lines, setLines] = useState<LineItem[]>([emptyLine()]);
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -113,6 +117,7 @@ export function SocialOrderForm({ products, shippingRates }: { products: Product
         payment_method: paymentMethod,
         notes,
         discount: 0,
+        invoice_page_name: isOtherPage ? pageName : null,
         items,
       });
       if (createError || !id) throw new Error(createError ?? "تعذّر تسجيل الطلب.");
@@ -287,6 +292,30 @@ export function SocialOrderForm({ products, shippingRates }: { products: Product
         >
           + إضافة سطر
         </button>
+      </div>
+
+      <div className="space-y-2 text-sm text-[#4e4442]" role="group" aria-label="اسم البيدج على الفاتورة">
+        <span className={LABEL_CLASS}>اسم البيدج على الفاتورة</span>
+        <div className="flex flex-wrap gap-4">
+          <label className="flex items-center gap-2">
+            <input type="radio" name="invoice-page" checked={!isOtherPage} onChange={() => setIsOtherPage(false)} className="h-4 w-4 accent-[#1d1a19]" />
+            <span>FOR HER</span>
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="radio" name="invoice-page" checked={isOtherPage} onChange={() => setIsOtherPage(true)} className="h-4 w-4 accent-[#1d1a19]" />
+            <span>بيدج آخر</span>
+          </label>
+        </div>
+        {isOtherPage ? (
+          <input
+            value={pageName}
+            onChange={(event) => setPageName(event.target.value)}
+            maxLength={INVOICE_PAGE_NAME_MAX}
+            required
+            placeholder="اكتب اسم البيدج كما سيظهر في الفاتورة"
+            className="w-full rounded-full border border-[#e4d4cd] bg-white px-4 py-3 text-sm outline-none focus:border-[#c8a78f]"
+          />
+        ) : null}
       </div>
 
       <label className="block space-y-1.5 text-sm text-[#4e4442]">

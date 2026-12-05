@@ -30,7 +30,7 @@ function CompactInvoiceCard({ order, items }: { order: AdminOrderDetail; items: 
     <div className="p-4 text-[11px] leading-tight text-[#2b201d]">
       <div className="flex items-start justify-between border-b border-[#eadfd7] pb-2">
         <div>
-          <p className="brand-serif text-[1.3rem] leading-none text-[#1d1918]">FOR HER</p>
+          <p className="brand-serif text-[1.3rem] leading-none text-[#1d1918]">{order.invoice_page_name || "FOR HER"}</p>
           <p className="mt-1 flex items-center gap-1 text-[10px] text-[#4a7a5c]">
             <WhatsAppIcon className="h-3 w-3" />
             {STORE_WHATSAPP_DISPLAY}

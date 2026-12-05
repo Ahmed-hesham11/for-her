@@ -76,7 +76,8 @@ export async function resetAppDb(): Promise<void> {
 
   const conn = await rootConnection(true);
   const schema = readFileSync(new URL("../../db/mariadb/001_schema.sql", import.meta.url), "utf8")
-    + (process.env.TEST_NO_TRIGGERS === "1" ? "" : "\n" + readFileSync(new URL("../../db/mariadb/002_triggers.sql", import.meta.url), "utf8"));
+    + (process.env.TEST_NO_TRIGGERS === "1" ? "" : "\n" + readFileSync(new URL("../../db/mariadb/002_triggers.sql", import.meta.url), "utf8"))
+    + "\n" + readFileSync(new URL("../../db/mariadb/003_store_settings.sql", import.meta.url), "utf8");
   for (const stmt of splitSql(schema)) await conn.query(stmt);
   await seed(conn);
   await conn.end();

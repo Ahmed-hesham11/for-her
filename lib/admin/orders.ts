@@ -35,6 +35,9 @@ export type AdminOrderDetail = AdminOrderListItem & {
   phone_2: string | null;
   address: string;
   notes: string | null;
+  // Social orders only: the page name printed in the invoice header instead of
+  // "FOR HER" (null = the normal FOR HER header).
+  invoice_page_name?: string | null;
 };
 
 export type AdminOrderItem = {
@@ -58,6 +61,7 @@ export type OrderListParams = {
   status?: string;
   paymentStatus?: string;
   categoryId?: string;
+  productId?: string;
   dateFrom?: string;
   dateTo?: string;
   sortDir?: "asc" | "desc";
@@ -90,6 +94,10 @@ export async function getAdminOrders(params: OrderListParams = {}): Promise<Orde
     if (params.categoryId) {
       where.push("o.id IN (SELECT oi.order_id FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE p.category_id = ?)");
       values.push(params.categoryId);
+    }
+    if (params.productId && UUID_RE.test(params.productId)) {
+      where.push("o.id IN (SELECT oi.order_id FROM order_items oi WHERE oi.product_id = ?)");
+      values.push(params.productId);
     }
     if (params.search) {
       // Order numbers are displayed as "#1001", so accept the leading "#" too.
@@ -194,8 +202,17 @@ export async function getAdminOrderById(id: string): Promise<{ order: AdminOrder
     // real customer note, so it's never worth showing here.
     const notes = order.notes?.startsWith("checkout-request:") ? null : order.notes;
 
+    let invoicePageName: string | null = null;
+    if (order.source === "social") {
+      try {
+        invoicePageName = (await db.queryOne<{ value: string }>("SELECT value FROM store_settings WHERE name = ?", [PAGE_NAME_PREFIX + id]))?.value ?? null;
+      } catch {
+        invoicePageName = null; // table not created yet -> plain FOR HER invoice
+      }
+    }
+
     return {
-      order: { ...order, notes, item_count: mappedItems.length, order_count: Number(countRow?.n ?? 1) } as AdminOrderDetail,
+      order: { ...order, notes, invoice_page_name: invoicePageName, item_count: mappedItems.length, order_count: Number(countRow?.n ?? 1) } as AdminOrderDetail,
       items: mappedItems,
     };
   } catch {
@@ -253,7 +270,14 @@ export type ManualOrderInput = {
   notes: string;
   discount: number;
   items: NewManualOrderItem[];
+  // Empty/undefined = invoice says FOR HER; otherwise this page name is printed instead.
+  invoice_page_name?: string | null;
 };
+
+export const INVOICE_PAGE_NAME_MAX = 60;
+// Kept in store_settings (one row per order) so no orders-table migration is needed
+// and nothing but social orders' invoices ever reads it.
+const PAGE_NAME_PREFIX = "order_page:";
 
 // Logs an order that came in through DMs/comments on social media rather
 // than the storefront checkout — same effect as create_secure_order
@@ -268,6 +292,8 @@ export async function createManualOrder(input: ManualOrderInput): Promise<{ id: 
   if (!input.phone_1.trim()) return { id: null, error: "رقم الهاتف مطلوب." };
   if (!input.governorate) return { id: null, error: "المحافظة مطلوبة." };
   if (input.items.length === 0) return { id: null, error: "أضف منتجًا واحدًا على الأقل." };
+  const pageName = (input.invoice_page_name ?? "").trim();
+  if ([...pageName].length > INVOICE_PAGE_NAME_MAX) return { id: null, error: `اسم البيدج أطول من ${INVOICE_PAGE_NAME_MAX} حرف.` };
   if (input.items.some((item) => item.quantity < 1)) {
     return { id: null, error: "كل سطر يحتاج كمية 1 على الأقل." };
   }
@@ -339,6 +365,10 @@ export async function createManualOrder(input: ManualOrderInput): Promise<{ id: 
          VALUES (?, NULL, ?, ?, ?, ?, ?, ?, 'pending', 'pending', ?, ?, ?, ?, ?, 'social')`,
         [orderId, input.customer_name.trim(), input.phone_1.trim(), input.phone_2.trim() || null, input.governorate, input.address,
           input.payment_method, fromCents(subtotalC), fromCents(discountC), fromCents(shipC), fromCents(totalC), input.notes.trim() || null]);
+
+      if (pageName) {
+        await tx.execute("INSERT INTO store_settings (name, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [PAGE_NAME_PREFIX + orderId, pageName]);
+      }
 
       for (const { product, item, priceC } of lines) {
         const totalPrice = fromCents(priceC * BigInt(item.quantity));
